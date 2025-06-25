@@ -1,0 +1,29 @@
+# بيئة Python الافتراضية
+venv/
+
+# ملفات قاعدة البيانات
+instance/
+*.db
+*.sqlite
+
+# ملفات البيئة
+.env
+.env*
+
+# ملفات النظام
+.DS_Store
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ملفات التحميل
+/static/transaction_files/*
+!/static/transaction_files/.gitkeep
+
+# ملفات النسخ الاحتياطي
+database_backups/
+*.bak
+
+# ملفات التقرير
+static/reports/*
