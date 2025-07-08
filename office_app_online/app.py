@@ -1,4 +1,3 @@
-# app.py
 import os
 import shutil
 import glob
@@ -23,13 +22,18 @@ import io
 from sqlalchemy import extract, func, case, Index, and_, or_
 from sqlalchemy.orm import load_only, joinedload
 
+# تحديد المسار الأساسي للمشروع
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 app = Flask(__name__)
 app.secret_key = 'your_secret_key_here'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///office_services.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['UPLOAD_FOLDER'] = 'static/transaction_files'
-app.config['BACKUP_DIR'] = 'database_backups'
-app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'gif', 'pdf', 'doc', 'docx'}
+
+# تحديث المسارات لاستخدام المسار المطلق
+app.config['UPLOAD_FOLDER'] = os.path.join(BASE_DIR, 'static', 'transaction_files')
+app.config['BACKUP_DIR'] = os.path.join(BASE_DIR, 'database_backups')
+app.config['ALLOWED_EXTENSIONS'] = {'png', 'jpg', 'jpeg', 'gif', 'pdf', 'doc', 'docx', 'txt'}
 
 # تحسين إعدادات جلسة قاعدة البيانات
 app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
@@ -56,7 +60,7 @@ def to_date_filter(date_str):
 
 # إعداد نظام التسجيل للأخطاء
 logging.basicConfig(
-    filename='office_app.log',
+    filename=os.path.join(BASE_DIR, 'office_app.log'),
     level=logging.ERROR,
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
@@ -94,6 +98,7 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
     password = db.Column(db.String(100), nullable=False)
+    role = db.Column(db.String(20), default='user')  # user, manager, admin
 
 class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -104,6 +109,34 @@ class Notification(db.Model):
     link = db.Column(db.String(200))  # رابط مرتبط بالإشعار
 
     user = db.relationship('User', backref=db.backref('notifications', lazy='dynamic'))
+
+class Customer(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    phone = db.Column(db.String(20), nullable=False, unique=True)
+    email = db.Column(db.String(100))
+    password = db.Column(db.String(100))
+    registration_date = db.Column(db.DateTime, default=datetime.utcnow)
+
+class ServiceRequest(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=False)
+    service_type = db.Column(db.String(50), nullable=False)
+    description = db.Column(db.Text)
+    status = db.Column(db.String(20), default='جديد')  # جديد، قيد المعالجة، مكتمل، ملغي
+    request_date = db.Column(db.DateTime, default=datetime.utcnow)
+    transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'))
+
+    customer = db.relationship('Customer', backref=db.backref('requests', lazy=True))
+    transaction = db.relationship('Transaction', backref=db.backref('service_request', uselist=False))
+
+class RequestFile(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    request_id = db.Column(db.Integer, db.ForeignKey('service_request.id'))
+    file_path = db.Column(db.String(200))
+    file_type = db.Column(db.String(20))
+
+    request = db.relationship('ServiceRequest', backref=db.backref('files', lazy=True))
 
 class Transaction(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -142,25 +175,12 @@ class Transaction(db.Model):
         Index('idx_client_phone', 'client_name', 'phone'),
     )
 
-class TransactionEdit(db.Model):
-    id = db.Column(db.Integer, primary_key=True)
-    original_transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'), nullable=False)
-    edited_transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'), nullable=False)
-    edit_date = db.Column(db.DateTime, default=datetime.utcnow)
-    edited_by = db.Column(db.String(50))
-    changes = db.Column(db.Text)  # تخزين التغييرات كـ JSON
-
-    # العلاقات
-    original_transaction = db.relationship('Transaction', foreign_keys=[original_transaction_id])
-    edited_transaction = db.relationship('Transaction', foreign_keys=[edited_transaction_id])
-
 class TransactionFile(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'), index=True)
     file_path = db.Column(db.String(200))
     file_type = db.Column(db.String(20))  # image, pdf, word
 
-# جدول جديد للمصاريف
 class Expense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     date = db.Column(db.String(20), nullable=False, index=True)  # تاريخ الدفع
@@ -202,7 +222,7 @@ def auto_backup():
                 continue
                 
             # إنشاء مجلد النسخ الاحتياطي إذا لم يكن موجوداً
-            backup_dir = os.path.join(base_dir, app.config['BACKUP_DIR'])
+            backup_dir = app.config['BACKUP_DIR']
             os.makedirs(backup_dir, exist_ok=True)
             
             timestamp = datetime.now().strftime("%Y%m%d")
@@ -239,17 +259,20 @@ if not getattr(app, 'backup_thread_started', False):
     backup_thread.start()
     app.backup_thread_started = True
 
-# إنشاء مجلدات إذا لم تكن موجودة
+# إنشاء مجلدات باستخدام المسارات المطلقة
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 os.makedirs(app.config['BACKUP_DIR'], exist_ok=True)
-os.makedirs('static/reports', exist_ok=True)
-os.makedirs('static/fonts', exist_ok=True)  # مجلد الخطوط الجديد
+os.makedirs(os.path.join(BASE_DIR, 'static', 'reports'), exist_ok=True)
+os.makedirs(os.path.join(BASE_DIR, 'static', 'fonts'), exist_ok=True)
 
 # المسارات
 @app.route('/')
 def index():
-    if 'user' in session:
-        return redirect(url_for('main'))
+    if 'user' in session or 'customer_id' in session:
+        if 'user' in session:
+            return redirect(url_for('main'))
+        else:
+            return redirect(url_for('customer_dashboard'))
     return redirect(url_for('login'))
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -265,13 +288,70 @@ def login():
         else:
             flash('بيانات الدخول غير صحيحة', 'danger')
     
-    users = User.query.all()
-    return render_template('login.html', users=users)
+    return render_template('login.html')
+
+@app.route('/customer_login', methods=['GET', 'POST'])
+def customer_login():
+    if request.method == 'POST':
+        phone = request.form['phone']
+        password = request.form['password']
+        
+        customer = Customer.query.filter_by(phone=phone).first()
+        if customer and check_password_hash(customer.password, password):
+            session['customer_id'] = customer.id
+            return redirect(url_for('customer_dashboard'))
+        else:
+            flash('بيانات الدخول غير صحيحة', 'danger')
+    
+    return redirect(url_for('index'))
+
+@app.route('/customer_register', methods=['GET', 'POST'])
+def customer_register():
+    if request.method == 'POST':
+        name = request.form['name']
+        phone = request.form['phone']
+        email = request.form['email']  # أصبح حقلًا إلزاميًا
+        password = request.form['password']
+        
+        # التحقق من صحة البريد الإلكتروني
+        if not email or '@' not in email:
+            flash('يرجى إدخال بريد إلكتروني صحيح', 'danger')
+            return redirect(url_for('customer_register'))
+        
+        existing = Customer.query.filter_by(phone=phone).first()
+        if existing:
+            flash('رقم الهاتف مسجل مسبقاً', 'danger')
+            return redirect(url_for('customer_register'))
+        
+        new_customer = Customer(
+            name=name,
+            phone=phone,
+            email=email,
+            password=generate_password_hash(password)
+        )
+        db.session.add(new_customer)
+        db.session.commit()
+        
+        flash('تم إنشاء حسابك بنجاح، يمكنك تسجيل الدخول الآن', 'success')
+        return redirect(url_for('index'))
+    
+    # تمرير قائمة الخدمات المطلوبة
+    required_services = [
+        "ترجمة مستندات", "تصديق أوراق", "عدلية", "خارجية",
+        "ابوستيل", "التسجيل على الجامعة", "ترجمة باسبور"
+    ]
+    
+    return render_template('customer_register.html', services=required_services)
 
 @app.route('/logout')
 def logout():
     session.pop('user', None)
     return redirect(url_for('login'))
+
+@app.route('/customer_logout')
+def customer_logout():
+    session.pop('customer_id', None)
+    return redirect(url_for('index'))
 
 @app.route('/main')
 def main():
@@ -281,6 +361,76 @@ def main():
     today = datetime.now().strftime('%Y-%m-%d')
     return render_template('main.html', user=session['user'], today=today, 
                           services=SERVICES)
+
+@app.route('/customer_dashboard')
+def customer_dashboard():
+    if 'customer_id' not in session:
+        return redirect(url_for('index'))
+    
+    customer = Customer.query.get(session['customer_id'])
+    requests = ServiceRequest.query.filter_by(customer_id=customer.id).order_by(ServiceRequest.request_date.desc()).all()
+    
+    return render_template('customer_dashboard.html', customer=customer, requests=requests)
+
+@app.route('/new_service_request', methods=['GET', 'POST'])
+def new_service_request():
+    if 'customer_id' not in session:
+        return redirect(url_for('index'))
+    
+    # فلترة الخدمات لاستخدام خدمات الترجمة فقط
+    translation_services = [s for s in SERVICES if "ترجمة" in s['name']]
+
+    if request.method == 'POST':
+        try:
+            service_type = request.form['service_type']
+            description = request.form['description']
+            
+            new_request = ServiceRequest(
+                customer_id=session['customer_id'],
+                service_type=service_type,
+                description=description,
+                status='جديد'
+            )
+            db.session.add(new_request)
+            db.session.flush()  # للحصول على ID
+            
+            # حفظ الملفات
+            if 'document_files' in request.files:
+                files = request.files.getlist('document_files')
+                for file in files:
+                    if file and allowed_file(file.filename):
+                        filename = secure_filename(file.filename)
+                        # حفظ الملفات في مجلد الطلبات داخل مجلد المعاملات
+                        request_folder = os.path.join(app.config['UPLOAD_FOLDER'], 'customer_requests', str(new_request.id))
+                        os.makedirs(request_folder, exist_ok=True)
+                        filepath = os.path.join(request_folder, filename)
+                        file.save(filepath)
+                        
+                        ext = filename.rsplit('.', 1)[1].lower()
+                        file_type = 'word' if ext in ['doc', 'docx'] else 'pdf' if ext == 'pdf' else 'image'
+                        
+                        # حفظ المسار النسبي فقط
+                        relative_path = os.path.join('transaction_files', 'customer_requests', str(new_request.id), filename).replace('\\', '/')
+                        
+                        file_record = RequestFile(
+                            request_id=new_request.id,
+                            file_path=relative_path,
+                            file_type=file_type
+                        )
+                        db.session.add(file_record)
+            
+            db.session.commit()
+            flash('تم تقديم طلبك بنجاح، سنقوم بالاتصال بك قريباً', 'success')
+            return redirect(url_for('customer_dashboard'))
+        
+        except Exception as e:
+            db.session.rollback()
+            logging.error(f"فشل في تقديم الطلب: {str(e)}")
+            flash(f'حدث خطأ أثناء تقديم الطلب: {str(e)}', 'danger')  # إضافة تفاصيل الخطأ
+    
+    # تمرير قائمة الخدمات للقالب
+    return render_template('new_request.html', services=translation_services)
+
 
 @app.route('/add_transaction', methods=['POST'])
 def add_transaction():
@@ -405,12 +555,12 @@ def add_transaction():
             for file in files:
                 if file and allowed_file(file.filename):
                     filename = secure_filename(file.filename)
-                    # إنشاء مجلد للمعاملات إذا لم يكن موجوداً
+                    # إنشاء مجلد للمعاملات باستخدام المسار المطلق
                     transaction_folder = os.path.join(app.config['UPLOAD_FOLDER'], str(transaction.id))
                     os.makedirs(transaction_folder, exist_ok=True)
                     filepath = os.path.join(transaction_folder, filename)
                     file.save(filepath)
-                    
+                        
                     # تحديد نوع الملف
                     ext = filename.rsplit('.', 1)[1].lower()
                     if ext in ['pdf']:
@@ -422,7 +572,7 @@ def add_transaction():
                     
                     file_record = TransactionFile(
                         transaction_id=transaction.id,
-                        file_path=filepath.replace('static/', ''),  # نريد المسار النسبي
+                        file_path=os.path.join('transaction_files', str(transaction.id), filename).replace('\\', '/'),
                         file_type=file_type
                     )
                     db.session.add(file_record)
@@ -736,7 +886,8 @@ def review_transactions():
         today=today,
         notifications=notifications,
         unread_count=unread_count,
-        russian_translations=russian_translations  # تمرير الترجمات للقالب
+        highlight_from_request=True,
+        russian_translations=russian_translations
     )
 
 @app.route('/update_to_paid/<int:transaction_id>', methods=['POST'])
@@ -869,7 +1020,7 @@ def edit_transaction(transaction_id):
             files = TransactionFile.query.filter_by(transaction_id=original_transaction.id).all()
             for file in files:
                 try:
-                    file_path = os.path.join('static', file.file_path)
+                    file_path = os.path.join(BASE_DIR, 'static', file.file_path)
                     if os.path.exists(file_path):
                         os.remove(file_path)
                 except Exception as e:
@@ -882,7 +1033,7 @@ def edit_transaction(transaction_id):
                 try:
                     shutil.rmtree(transaction_folder)
                 except Exception as e:
-                    logging.error(f"خطأ في حذف مجلد المعاملة: {str(e)}")
+                    logging.error(f"فشل حذف مجلد المعاملة: {str(e)}")
             
             db.session.delete(original_transaction)
             db.session.flush()
@@ -999,7 +1150,7 @@ def edit_transaction(transaction_id):
                         
                         file_record = TransactionFile(
                             transaction_id=edited_transaction.id,
-                            file_path=filepath.replace('static/', ''),  # نريد المسار النسبي
+                            file_path=os.path.join('transaction_files', str(edited_transaction.id), filename).replace('\\', '/'),
                             file_type=file_type
                         )
                         db.session.add(file_record)
@@ -1052,7 +1203,7 @@ def delete_transaction(transaction_id):
             files = TransactionFile.query.filter_by(transaction_id=transaction_id).all()
             for file in files:
                 try:
-                    file_path = os.path.join('static', file.file_path)
+                    file_path = os.path.join(BASE_DIR, 'static', file.file_path)
                     if os.path.exists(file_path):
                         os.remove(file_path)
                 except Exception as e:
@@ -1065,7 +1216,7 @@ def delete_transaction(transaction_id):
                 try:
                     shutil.rmtree(transaction_folder)
                 except Exception as e:
-                    logging.error(f"خطأ في حذف مجلد المعاملة: {str(e)}")
+                    logging.error(f"فشل حذف مجلد المعاملة: {str(e)}")
             
             db.session.delete(transaction)
             db.session.commit()
@@ -1086,7 +1237,6 @@ def delete_transaction(transaction_id):
         flash('حدث خطأ أثناء حذف المعاملة', 'danger')
     
     return redirect(url_for('review_transactions')) 
-
 
 @app.route('/transaction_files/<int:transaction_id>')
 def transaction_files(transaction_id):
@@ -1121,7 +1271,7 @@ def delete_file(file_id):
     
     try:
         # حذف الملف من النظام
-        file_path = os.path.join('static', file_record.file_path)
+        file_path = os.path.join(BASE_DIR, 'static', file_record.file_path)
         if os.path.exists(file_path):
             os.remove(file_path)
         
@@ -1184,7 +1334,7 @@ def export_pdf():
         ).all()
         
         # إنشاء ملف PDF
-        pdf_file = 'static/reports/transactions_report.pdf'
+        pdf_file = os.path.join(BASE_DIR, 'static', 'reports', 'transactions_report.pdf')
         os.makedirs(os.path.dirname(pdf_file), exist_ok=True)
         
         c = canvas.Canvas(pdf_file, pagesize=A4)
@@ -1193,7 +1343,7 @@ def export_pdf():
         # تسجيل خط عربي
         try:
             # استخدام خط يدعم العربية
-            font_path = os.path.join(app.root_path, 'static/fonts/Amiri-Regular.ttf')
+            font_path = os.path.join(BASE_DIR, 'static', 'fonts', 'Amiri-Regular.ttf')
             pdfmetrics.registerFont(TTFont('Arabic', font_path))
             c.setFont("Arabic", 12)
         except Exception as e:
@@ -1631,6 +1781,168 @@ def notifications():
     return render_template('notifications.html', 
                           all_notifications=all_notifications,
                           user=session['user'])
+@app.route('/employee/requests', endpoint='employee_requests_page')
+def list_employee_requests():
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    
+    # جلب جميع الطلبات غير المكتملة
+    requests = ServiceRequest.query.filter(
+        ServiceRequest.status.in_(['جديد', 'قيد المعالجة'])
+    ).order_by(ServiceRequest.request_date.desc()).all()
+    
+    return render_template('employee_requests.html', requests=requests)
+# مسارات الموظفين لطلبات العملاء
+@app.route('/employee/requests')
+def employee_requests():
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    
+    requests = ServiceRequest.query.filter(
+        ServiceRequest.status.in_(['جديد', 'قيد المعالجة'])
+    ).order_by(ServiceRequest.request_date.desc()).all()
+    
+    return render_template('employee_requests.html', requests=requests)
+
+@app.route('/view_request/<int:request_id>')
+def view_request(request_id):
+    if 'user' not in session and 'customer_id' not in session:
+        return redirect(url_for('index'))
+    
+    request = ServiceRequest.query.get_or_404(request_id)
+    
+    # التحقق من الصلاحية
+    if 'customer_id' in session and request.customer_id != session['customer_id']:
+        flash('ليس لديك صلاحية لعرض هذا الطلب', 'danger')
+        return redirect(url_for('customer_dashboard'))
+    
+    return render_template('view_request.html', request=request)
+
+@app.route('/create_transaction_from_request/<int:request_id>')
+def create_transaction_from_request(request_id):
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    
+    # جلب طلب الخدمة
+    service_request = ServiceRequest.query.get_or_404(request_id)
+    
+    # جلب بيانات العميل المرتبط بالطلب
+    customer = Customer.query.get(service_request.customer_id)
+    
+    # جلب الملفات المرفقة بالطلب
+    files = RequestFile.query.filter_by(request_id=request_id).all()
+    
+    return render_template('create_transaction.html', 
+                           request=service_request,
+                           customer=customer,
+                           files=files,
+                           services=SERVICES)
+
+@app.route('/save_transaction_from_request/<int:request_id>', methods=['POST'])
+def save_transaction_from_request(request_id):
+    if 'user' not in session:
+        return redirect(url_for('login'))
+    
+    try:
+        # جلب طلب الخدمة الأصلي
+        service_request = ServiceRequest.query.get_or_404(request_id)
+        customer = Customer.query.get(service_request.customer_id)
+        
+        # إنشاء المعاملة الجديدة
+        transaction = Transaction(
+            date=datetime.now().strftime('%Y-%m-%d'),
+            time=datetime.now().strftime('%H:%M'),
+            user=session['user'],
+            client_name=customer.name,
+            phone=customer.phone,
+            office_location=request.form['office_location'],
+            services=json.dumps([{
+                "name": service_request.service_type,
+                "price": float(request.form['total']),
+                "status": "قيد التنفيذ"
+            }], ensure_ascii=False),
+            total=float(request.form['total']),
+            payment_status='لاحقاً',  # تذهب للديون تلقائياً
+            payment_method='كاش',
+            paid_amount=0.0,
+            remaining_amount=float(request.form['total']),
+            status='قيد التنفيذ',
+            notes=service_request.description or '',
+            is_pending=True
+        )
+        db.session.add(transaction)
+        db.session.flush()  # للحصول على ID
+        
+        # نسخ الملفات الأصلية من الطلب إلى المعاملة
+        files = RequestFile.query.filter_by(request_id=request_id).all()
+        for file in files:
+            # بناء المسار الكامل للملف الأصلي
+            src_path = os.path.join(BASE_DIR, 'static', file.file_path)
+            
+            if os.path.exists(src_path):
+                # اسم الملف فقط
+                filename = os.path.basename(file.file_path)
+                
+                # إنشاء مجلد الوجهة إذا لم يكن موجوداً
+                dest_folder = os.path.join(app.config['UPLOAD_FOLDER'], str(transaction.id))
+                os.makedirs(dest_folder, exist_ok=True)
+                
+                # المسار الجديد للملف
+                dest_path = os.path.join(dest_folder, filename)
+                
+                # نسخ الملف
+                shutil.copy2(src_path, dest_path)
+                
+                # إنشاء سجل الملف الجديد
+                new_file_path = os.path.join('transaction_files', str(transaction.id), filename).replace('\\', '/')
+                file_record = TransactionFile(
+                    transaction_id=transaction.id,
+                    file_path=new_file_path,
+                    file_type=file.file_type
+                )
+                db.session.add(file_record)
+        
+        # حفظ الملفات الجديدة المرفقة
+        if 'document_files' in request.files:
+            files = request.files.getlist('document_files')
+            for file in files:
+                if file and allowed_file(file.filename):
+                    filename = secure_filename(file.filename)
+                    transaction_folder = os.path.join(app.config['UPLOAD_FOLDER'], str(transaction.id))
+                    os.makedirs(transaction_folder, exist_ok=True)
+                    filepath = os.path.join(transaction_folder, filename)
+                    file.save(filepath)
+                    
+                    ext = filename.rsplit('.', 1)[1].lower()
+                    file_type = 'word' if ext in ['doc', 'docx'] else 'pdf' if ext == 'pdf' else 'image'
+                    
+                    file_record = TransactionFile(
+                        transaction_id=transaction.id,
+                        file_path=os.path.join('transaction_files', str(transaction.id), filename).replace('\\', '/'),
+                        file_type=file_type
+                    )
+                    db.session.add(file_record)
+        
+        # تحديث حالة الطلب الأصلي
+        service_request.status = 'مكتمل'
+        service_request.transaction_id = transaction.id
+        db.session.commit()
+        
+        flash('تم إنشاء المعاملة بنجاح وإضافة الطلب إلى ديون العميل', 'success')
+        return redirect(url_for('employee_requests'))
+    
+    except Exception as e:
+        db.session.rollback()
+        logging.error(f"خطأ في إنشاء المعاملة: {str(e)}")
+        flash(f'حدث خطأ أثناء إنشاء المعاملة: {str(e)}', 'danger')
+        return redirect(url_for('create_transaction_from_request', request_id=request_id))
+
+# وظيفة مساعدة لإنشاء إشعار للعميل
+def create_notification_for_customer(customer_id, message, link=None):
+    """إنشاء إشعار جديد للعميل"""
+    # في هذا المثال، سنقوم بإرسال بريد إلكتروني أو رسالة نصية للعميل
+    # يمكن تطويرها لاستخدام نظام الإشعارات الداخلي
+    pass
 
 if __name__ == '__main__':
     with app.app_context():
@@ -1638,17 +1950,18 @@ if __name__ == '__main__':
         
         # إضافة المستخدمين الافتراضيين إذا لم يكونوا موجودين
         default_users = [
-            ("مصطفى", "1234"),
-            ("محمد", "5678"),
-            ("ابراهيم", "123456789**")
+            ("مصطفى", "1234", "user"),
+            ("محمد", "5678", "user"),
+            ("ابراهيم", "123456789**", "admin")
         ]
         
-        for username, password in default_users:
+        for username, password, role in default_users:
             user = User.query.filter_by(username=username).first()
             if not user:
                 new_user = User(
                     username=username,
-                    password=generate_password_hash(password)
+                    password=generate_password_hash(password),
+                    role=role
                 )
                 db.session.add(new_user)
         

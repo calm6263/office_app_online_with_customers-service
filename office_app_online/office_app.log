@@ -2248,3 +2248,269 @@ FileNotFoundError: [WinError 2] The system cannot find the file specified
 2025-06-20 16:50:23,676 - INFO - 127.0.0.1 - - [20/Jun/2025 16:50:23] "GET /review_transactions HTTP/1.1" 200 -
 2025-06-20 16:50:23,736 - INFO - 127.0.0.1 - - [20/Jun/2025 16:50:23] "[36mGET /static/css/style.css HTTP/1.1[0m" 304 -
 2025-06-20 16:50:23,746 - INFO - 127.0.0.1 - - [20/Jun/2025 16:50:23] "[36mGET /static/js/script.js HTTP/1.1[0m" 304 -
+2025-07-03 15:20:14,825 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.8.1.2:5000
+2025-07-03 15:20:14,826 - INFO - [33mPress CTRL+C to quit[0m
+2025-07-03 15:20:14,831 - INFO -  * Restarting with stat
+2025-07-03 15:20:27,407 - WARNING -  * Debugger is active!
+2025-07-03 15:20:27,412 - INFO -  * Debugger PIN: 127-080-805
+2025-07-03 15:20:31,226 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:31] "[32mGET / HTTP/1.1[0m" 302 -
+2025-07-03 15:20:31,276 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:31] "GET /login HTTP/1.1" 200 -
+2025-07-03 15:20:36,656 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:36] "[32mPOST /customer_login HTTP/1.1[0m" 302 -
+2025-07-03 15:20:36,671 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:36] "[32mGET / HTTP/1.1[0m" 302 -
+2025-07-03 15:20:36,736 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:36] "[35m[1mGET /customer_dashboard HTTP/1.1[0m" 500 -
+2025-07-03 15:20:37,056 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:37] "[36mGET /customer_dashboard?__debugger__=yes&cmd=resource&f=debugger.js HTTP/1.1[0m" 304 -
+2025-07-03 15:20:37,063 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:37] "[36mGET /customer_dashboard?__debugger__=yes&cmd=resource&f=style.css HTTP/1.1[0m" 304 -
+2025-07-03 15:20:37,268 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:37] "GET /customer_dashboard?__debugger__=yes&cmd=resource&f=console.png&s=uqHIPEtJQ6qG4vL5wc9d HTTP/1.1" 200 -
+2025-07-03 15:20:37,359 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:37] "[36mGET /customer_dashboard?__debugger__=yes&cmd=resource&f=console.png HTTP/1.1[0m" 304 -
+2025-07-03 15:20:43,335 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:43] "[32mPOST /login HTTP/1.1[0m" 302 -
+2025-07-03 15:20:43,498 - INFO - 127.0.0.1 - - [03/Jul/2025 15:20:43] "GET /main HTTP/1.1" 200 -
+2025-07-03 15:21:12,086 - INFO - 127.0.0.1 - - [03/Jul/2025 15:21:12] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 16:31:42,166 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.8.1.2:5000
+2025-07-03 16:31:42,168 - INFO - [33mPress CTRL+C to quit[0m
+2025-07-03 16:31:42,172 - INFO -  * Restarting with stat
+2025-07-03 16:31:45,803 - WARNING -  * Debugger is active!
+2025-07-03 16:31:45,807 - INFO -  * Debugger PIN: 127-080-805
+2025-07-03 16:32:12,724 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:12] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:32:29,853 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:29] "[32mPOST /add_transaction HTTP/1.1[0m" 302 -
+2025-07-03 16:32:29,879 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:29] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:32:31,940 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:31] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 16:32:37,394 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:37] "GET /transaction_files/8 HTTP/1.1" 200 -
+2025-07-03 16:32:39,061 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:39] "GET /static/transaction_files/8/1.pdf HTTP/1.1" 200 -
+2025-07-03 16:32:39,071 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:39] "[35m[1mGET /static/transaction_files/8/1.pdf HTTP/1.1[0m" 206 -
+2025-07-03 16:32:39,080 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:39] "[35m[1mGET /static/transaction_files/8/1.pdf HTTP/1.1[0m" 206 -
+2025-07-03 16:32:41,082 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:41] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:32:41,445 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:41] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:32:42,139 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:42] "[32mGET /logout HTTP/1.1[0m" 302 -
+2025-07-03 16:32:42,163 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:42] "GET /login HTTP/1.1" 200 -
+2025-07-03 16:32:49,519 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:49] "[32mPOST /customer_login HTTP/1.1[0m" 302 -
+2025-07-03 16:32:49,553 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:49] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 16:32:51,462 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:51] "GET /view_request/3 HTTP/1.1" 200 -
+2025-07-03 16:32:53,038 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:53] "[33mGET /static/customer_requests/3/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:32:53,046 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:53] "[33mGET /static/customer_requests/3/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:32:53,051 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:53] "[33mGET /static/customer_requests/3/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:32:53,057 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:53] "[33mGET /static/customer_requests/3/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:32:53,096 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:53] "[33mGET /static/customer_requests/3/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:32:55,268 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:55] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 16:32:56,250 - INFO - 127.0.0.1 - - [03/Jul/2025 16:32:56] "GET /new_service_request HTTP/1.1" 200 -
+2025-07-03 16:33:03,911 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:03] "[32mPOST /new_service_request HTTP/1.1[0m" 302 -
+2025-07-03 16:33:03,929 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:03] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 16:33:05,414 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:05] "GET /view_request/4 HTTP/1.1" 200 -
+2025-07-03 16:33:07,466 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:07,473 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:07,480 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:07,485 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:07,521 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:10,897 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:10] "[32mGET /main HTTP/1.1[0m" 302 -
+2025-07-03 16:33:10,915 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:10] "GET /login HTTP/1.1" 200 -
+2025-07-03 16:33:22,444 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:22] "[32mPOST /login HTTP/1.1[0m" 302 -
+2025-07-03 16:33:22,459 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:22] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:33:24,652 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:24] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 16:33:26,466 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:26] "GET /view_request/4 HTTP/1.1" 200 -
+2025-07-03 16:33:28,237 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:28] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:28,246 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:28] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:28,255 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:28] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:28,265 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:28] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:28,331 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:28] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:51,296 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:51] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:51,302 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:51] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:51,309 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:51] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:51,313 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:51] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:33:51,378 - INFO - 127.0.0.1 - - [03/Jul/2025 16:33:51] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:55:57,731 - INFO -  * Detected change in 'c:\\Users\\HASAN\\Desktop\\Copy\\office_app_online\\app.py', reloading
+2025-07-03 16:55:59,448 - INFO -  * Restarting with stat
+2025-07-03 16:56:05,274 - WARNING -  * Debugger is active!
+2025-07-03 16:56:05,278 - INFO -  * Debugger PIN: 127-080-805
+2025-07-03 16:56:07,195 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:56:07,203 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:56:07,207 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:56:07,210 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:56:07,278 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:07] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:56:08,583 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:08] "[33mGET /static/customer_requests/4/CV_.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:56:11,658 - INFO - 127.0.0.1 - - [03/Jul/2025 16:56:11] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:57:06,894 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.8.1.2:5000
+2025-07-03 16:57:06,895 - INFO - [33mPress CTRL+C to quit[0m
+2025-07-03 16:57:06,901 - INFO -  * Restarting with stat
+2025-07-03 16:57:29,764 - WARNING -  * Debugger is active!
+2025-07-03 16:57:29,772 - INFO -  * Debugger PIN: 127-080-805
+2025-07-03 16:57:42,746 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:42] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:57:44,475 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:44] "[32mGET /logout HTTP/1.1[0m" 302 -
+2025-07-03 16:57:44,500 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:44] "GET /login HTTP/1.1" 200 -
+2025-07-03 16:57:47,216 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:47] "GET /customer_register HTTP/1.1" 200 -
+2025-07-03 16:57:53,058 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:53] "[32mPOST /customer_register HTTP/1.1[0m" 302 -
+2025-07-03 16:57:53,074 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:53] "[32mGET / HTTP/1.1[0m" 302 -
+2025-07-03 16:57:53,118 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:53] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 16:57:55,056 - INFO - 127.0.0.1 - - [03/Jul/2025 16:57:55] "GET /new_service_request HTTP/1.1" 200 -
+2025-07-03 16:58:01,549 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:01] "[32mPOST /new_service_request HTTP/1.1[0m" 302 -
+2025-07-03 16:58:01,670 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:01] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 16:58:03,176 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:03] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 16:58:04,377 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:04,385 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:04,392 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:04,399 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:04,455 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:33,080 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:33] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:33,084 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:33] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:33,089 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:33] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:33,093 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:33] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:33,146 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:33] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:36,309 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:36] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:58:38,903 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:38] "[32mGET /main HTTP/1.1[0m" 302 -
+2025-07-03 16:58:38,923 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:38] "GET /login HTTP/1.1" 200 -
+2025-07-03 16:58:44,739 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:44] "[32mPOST /login HTTP/1.1[0m" 302 -
+2025-07-03 16:58:44,754 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:44] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:58:57,939 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:57] "[32mPOST /add_transaction HTTP/1.1[0m" 302 -
+2025-07-03 16:58:57,954 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:57] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:58:59,802 - INFO - 127.0.0.1 - - [03/Jul/2025 16:58:59] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 16:59:02,862 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:02] "GET /transaction_files/1 HTTP/1.1" 200 -
+2025-07-03 16:59:04,171 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:04] "GET /static/transaction_files/1/2.docx HTTP/1.1" 200 -
+2025-07-03 16:59:07,549 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:07] "GET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1" 200 -
+2025-07-03 16:59:07,563 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:07] "[35m[1mGET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 16:59:07,579 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:07] "[35m[1mGET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 16:59:07,583 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:07] "[35m[1mGET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 16:59:15,504 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:15] "GET /main HTTP/1.1" 200 -
+2025-07-03 16:59:16,685 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:16] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 16:59:17,817 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:17] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 16:59:19,673 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:19] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:59:19,682 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:19] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:59:19,689 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:19] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:59:19,697 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:19] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 16:59:19,752 - INFO - 127.0.0.1 - - [03/Jul/2025 16:59:19] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:19:50,165 - INFO - 127.0.0.1 - - [03/Jul/2025 17:19:50] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:19:51,956 - INFO - 127.0.0.1 - - [03/Jul/2025 17:19:51] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:19:51,980 - INFO - 127.0.0.1 - - [03/Jul/2025 17:19:51] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:19:52,001 - INFO - 127.0.0.1 - - [03/Jul/2025 17:19:52] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:19:52,019 - INFO - 127.0.0.1 - - [03/Jul/2025 17:19:52] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:19:52,106 - INFO - 127.0.0.1 - - [03/Jul/2025 17:19:52] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:19:52,588 - INFO -  * Detected change in 'c:\\Users\\HASAN\\Desktop\\Copy\\office_app_online\\app.py', reloading
+2025-07-03 17:19:53,498 - INFO -  * Restarting with stat
+2025-07-03 17:19:59,117 - WARNING -  * Debugger is active!
+2025-07-03 17:19:59,123 - INFO -  * Debugger PIN: 127-080-805
+2025-07-03 17:20:01,652 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:01] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:20:01,655 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:01] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:20:01,687 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:01] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:20:01,690 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:01] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:20:03,125 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:03] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:20:04,942 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:20:04,950 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:20:04,955 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:20:04,961 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:04] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:20:05,035 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:05] "[33mGET /static/customer_requests/1/text.pdf HTTP/1.1[0m" 404 -
+2025-07-03 17:20:08,061 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:08] "[32mGET /logout HTTP/1.1[0m" 302 -
+2025-07-03 17:20:08,088 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:08] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:20:11,692 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:11] "[32mPOST /customer_login HTTP/1.1[0m" 302 -
+2025-07-03 17:20:11,725 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:11] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:20:13,289 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:13] "GET /new_service_request HTTP/1.1" 200 -
+2025-07-03 17:20:19,192 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:19] "[32mPOST /new_service_request HTTP/1.1[0m" 302 -
+2025-07-03 17:20:19,214 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:19] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:20:23,568 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:23] "GET /view_request/2 HTTP/1.1" 200 -
+2025-07-03 17:20:25,404 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:25] "GET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1" 200 -
+2025-07-03 17:20:25,417 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:25] "[35m[1mGET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:25,430 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:25] "[35m[1mGET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:25,433 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:25] "[35m[1mGET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:28,749 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:28] "[32mGET /main HTTP/1.1[0m" 302 -
+2025-07-03 17:20:28,767 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:28] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:20:34,397 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:34] "[32mPOST /login HTTP/1.1[0m" 302 -
+2025-07-03 17:20:34,412 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:34] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:20:36,651 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:36] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:20:37,773 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:37] "GET /view_request/2 HTTP/1.1" 200 -
+2025-07-03 17:20:39,387 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:39] "GET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1" 200 -
+2025-07-03 17:20:39,398 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:39] "[35m[1mGET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:39,406 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:39] "[35m[1mGET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:39,407 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:39] "[35m[1mGET /static/transaction_files/customer_requests/2/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:43,186 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:43] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:20:44,606 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:44] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:20:46,757 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:46] "GET /transaction_files/1 HTTP/1.1" 200 -
+2025-07-03 17:20:48,413 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:48] "[36mGET /static/transaction_files/1/2.docx HTTP/1.1[0m" 304 -
+2025-07-03 17:20:50,238 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:50] "GET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1" 200 -
+2025-07-03 17:20:50,253 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:50] "[35m[1mGET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:50,258 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:50] "[35m[1mGET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:50,265 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:50] "[35m[1mGET /static/transaction_files/1/16f0ba06-9212-453b-b4f1-57af088fbdfc.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:20:52,940 - INFO - 127.0.0.1 - - [03/Jul/2025 17:20:52] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:22:12,837 - INFO - [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://10.8.1.2:5000
+2025-07-03 17:22:12,838 - INFO - [33mPress CTRL+C to quit[0m
+2025-07-03 17:22:12,843 - INFO -  * Restarting with stat
+2025-07-03 17:22:17,049 - WARNING -  * Debugger is active!
+2025-07-03 17:22:17,052 - INFO -  * Debugger PIN: 127-080-805
+2025-07-03 17:25:01,178 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:01] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
+2025-07-03 17:25:02,930 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:02] "[32mGET /logout HTTP/1.1[0m" 302 -
+2025-07-03 17:25:03,002 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:03] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:25:05,607 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:05] "GET /customer_register HTTP/1.1" 200 -
+2025-07-03 17:25:44,200 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:44] "[32mPOST /customer_register HTTP/1.1[0m" 302 -
+2025-07-03 17:25:44,215 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:44] "[32mGET / HTTP/1.1[0m" 302 -
+2025-07-03 17:25:44,294 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:44] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:25:45,747 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:45] "GET /new_service_request HTTP/1.1" 200 -
+2025-07-03 17:25:52,468 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:52] "[32mPOST /new_service_request HTTP/1.1[0m" 302 -
+2025-07-03 17:25:52,489 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:52] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:25:53,627 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:53] "[32mGET /main HTTP/1.1[0m" 302 -
+2025-07-03 17:25:53,647 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:53] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:25:58,872 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:58] "[32mPOST /login HTTP/1.1[0m" 302 -
+2025-07-03 17:25:58,905 - INFO - 127.0.0.1 - - [03/Jul/2025 17:25:58] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:26:33,148 - INFO - 127.0.0.1 - - [03/Jul/2025 17:26:33] "[32mPOST /add_transaction HTTP/1.1[0m" 302 -
+2025-07-03 17:26:33,169 - INFO - 127.0.0.1 - - [03/Jul/2025 17:26:33] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:26:51,846 - INFO - 127.0.0.1 - - [03/Jul/2025 17:26:51] "[32mPOST /add_transaction HTTP/1.1[0m" 302 -
+2025-07-03 17:26:51,865 - INFO - 127.0.0.1 - - [03/Jul/2025 17:26:51] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:27:08,783 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:08] "[32mPOST /add_transaction HTTP/1.1[0m" 302 -
+2025-07-03 17:27:08,802 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:08] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:27:10,510 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:10] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:27:33,456 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:33] "POST /save_expense HTTP/1.1" 200 -
+2025-07-03 17:27:33,539 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:33] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:27:44,113 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:44] "GET /transaction_files/1 HTTP/1.1" 200 -
+2025-07-03 17:27:46,360 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:46] "GET /static/transaction_files/1/1.pdf HTTP/1.1" 200 -
+2025-07-03 17:27:46,371 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:46] "[35m[1mGET /static/transaction_files/1/1.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:46,391 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:46] "[35m[1mGET /static/transaction_files/1/1.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:50,143 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:50] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:27:51,922 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:51] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:27:53,354 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "GET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1" 200 -
+2025-07-03 17:27:53,366 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "[35m[1mGET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:53,371 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "[35m[1mGET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:53,380 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "[35m[1mGET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:53,382 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "[35m[1mGET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:53,455 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "[35m[1mGET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:53,740 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:53] "[35m[1mGET /static/transaction_files/customer_requests/1/text.pdf HTTP/1.1[0m" 206 -
+2025-07-03 17:27:57,087 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:57] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:27:59,089 - INFO - 127.0.0.1 - - [03/Jul/2025 17:27:59] "GET /create_transaction_from_request/1?customer_name=Hasan+Asaad&customer_phone=89150735670&customer_email=hasoon-t@hotmail.com HTTP/1.1" 200 -
+2025-07-03 17:28:09,076 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:09] "[32mPOST /save_transaction_from_request/1 HTTP/1.1[0m" 302 -
+2025-07-03 17:28:09,107 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:09] "GET /employee/requests HTTP/1.1" 200 -
+2025-07-03 17:28:11,040 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:11] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:28:12,931 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:12] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:28:28,115 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:28] "GET /edit_transaction/4 HTTP/1.1" 200 -
+2025-07-03 17:28:45,023 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:45] "[32mPOST /complete_transaction/4 HTTP/1.1[0m" 302 -
+2025-07-03 17:28:45,072 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:45] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:28:51,997 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:51] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:28:54,464 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:54] "GET /review_transactions?status_filter=\u0642\u064a\u062f+\u0627\u0644\u062a\u0646\u0641\u064a\u0630 HTTP/1.1" 200 -
+2025-07-03 17:28:57,607 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:57] "[32mGET /logout HTTP/1.1[0m" 302 -
+2025-07-03 17:28:57,626 - INFO - 127.0.0.1 - - [03/Jul/2025 17:28:57] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:29:01,643 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:01] "[32mPOST /customer_login HTTP/1.1[0m" 302 -
+2025-07-03 17:29:01,660 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:01] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:29:03,478 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:03] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:29:16,555 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:16] "[32mGET /main HTTP/1.1[0m" 302 -
+2025-07-03 17:29:16,571 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:16] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:29:23,918 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:23] "[32mPOST /login HTTP/1.1[0m" 302 -
+2025-07-03 17:29:23,931 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:23] "GET /main HTTP/1.1" 200 -
+2025-07-03 17:29:26,423 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:26] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:29:30,779 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:30] "GET /edit_transaction/4 HTTP/1.1" 200 -
+2025-07-03 17:29:41,735 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:41] "[32mPOST /edit_transaction/4 HTTP/1.1[0m" 302 -
+2025-07-03 17:29:41,798 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:41] "GET /review_transactions HTTP/1.1" 200 -
+2025-07-03 17:29:49,191 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:49] "[32mGET /logout HTTP/1.1[0m" 302 -
+2025-07-03 17:29:49,204 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:49] "GET /login HTTP/1.1" 200 -
+2025-07-03 17:29:53,280 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:53] "[32mPOST /customer_login HTTP/1.1[0m" 302 -
+2025-07-03 17:29:53,297 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:53] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:29:54,500 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:54] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:29:58,946 - INFO - 127.0.0.1 - - [03/Jul/2025 17:29:58] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:30:01,445 - INFO - 127.0.0.1 - - [03/Jul/2025 17:30:01] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:30:12,934 - INFO - 127.0.0.1 - - [03/Jul/2025 17:30:12] "GET /customer_dashboard HTTP/1.1" 200 -
+2025-07-03 17:30:17,856 - INFO - 127.0.0.1 - - [03/Jul/2025 17:30:17] "GET /view_request/1 HTTP/1.1" 200 -
+2025-07-03 17:30:22,661 - INFO - 127.0.0.1 - - [03/Jul/2025 17:30:22] "[32mGET /main HTTP/1.1[0m" 302 -
+2025-07-03 17:30:22,678 - INFO - 127.0.0.1 - - [03/Jul/2025 17:30:22] "GET /login HTTP/1.1" 200 -

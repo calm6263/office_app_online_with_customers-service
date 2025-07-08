@@ -6,6 +6,7 @@ class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(50), unique=True, nullable=False)
     password = db.Column(db.String(100), nullable=False)
+    role = db.Column(db.String(20), default='user')  # user, manager, admin
 
 class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -16,6 +17,34 @@ class Notification(db.Model):
     link = db.Column(db.String(200))  # رابط مرتبط بالإشعار
 
     user = db.relationship('User', backref=db.backref('notifications', lazy='dynamic'))
+
+class Customer(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    phone = db.Column(db.String(20), nullable=False, unique=True)
+    email = db.Column(db.String(100))
+    password = db.Column(db.String(100))
+    registration_date = db.Column(db.DateTime, default=datetime.utcnow)
+
+class ServiceRequest(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    customer_id = db.Column(db.Integer, db.ForeignKey('customer.id'), nullable=False)
+    service_type = db.Column(db.String(50), nullable=False)
+    description = db.Column(db.Text)
+    status = db.Column(db.String(20), default='جديد')  # جديد، قيد المعالجة، مكتمل، ملغي
+    request_date = db.Column(db.DateTime, default=datetime.utcnow)
+    transaction_id = db.Column(db.Integer, db.ForeignKey('transaction.id'))
+
+    customer = db.relationship('Customer', backref=db.backref('requests', lazy=True))
+    transaction = db.relationship('Transaction', backref=db.backref('service_request', uselist=False))
+
+class RequestFile(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    request_id = db.Column(db.Integer, db.ForeignKey('service_request.id'))
+    file_path = db.Column(db.String(200))
+    file_type = db.Column(db.String(20))
+
+    request = db.relationship('ServiceRequest', backref=db.backref('files', lazy=True))
 
 class Transaction(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -60,7 +89,6 @@ class TransactionFile(db.Model):
     file_path = db.Column(db.String(200))
     file_type = db.Column(db.String(20))  # image, pdf, word
 
-# جدول جديد للمصاريف
 class Expense(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     date = db.Column(db.String(20), nullable=False, index=True)  # تاريخ الدفع
