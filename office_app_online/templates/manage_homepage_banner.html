@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% from "homepage_banner.html" import promo_image %}
+
+{% block title %}{{ _('بانر الصفحة الرئيسية') }} · {{ _('غلاغول') }}{% endblock %}
+
+{% block content %}
+{% call page_heading(_('بانر الصفحة الرئيسية')) %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('services_catalog') }}">{{ _('عرض الموقع') }}</a>
+{% endcall %}
+<div class="banner-admin-grid">
+    <form method="post" enctype="multipart/form-data" class="request-section">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <div class="mb-3">
+            <label class="form-label" for="banner-image">{{ _('صورة البانر') }}</label>
+            <input class="form-control" id="banner-image" name="image" type="file"
+                   accept="image/jpeg,image/png,image/webp" aria-describedby="banner-image-help">
+            <div class="form-text" id="banner-image-help">{{ _('JPG أو PNG أو WebP بحد أقصى 5 ميغابايت') }}</div>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" id="banner-enabled" name="enabled"
+                   {% if homepage_banner is none or homepage_banner.enabled %}checked{% endif %}>
+            <label class="form-check-label" for="banner-enabled">{{ _('إظهار البانر على الصفحة الرئيسية') }}</label>
+        </div>
+        <div class="workspace-actions">
+            <button class="btn btn-primary" type="submit" name="action" value="save">{{ _('حفظ') }}</button>
+            {% if homepage_banner and homepage_banner.has_image %}
+            <button class="btn btn-outline-secondary" type="submit" name="action" value="reset">{{ _('استعادة الصورة الأصلية') }}</button>
+            {% endif %}
+        </div>
+    </form>
+    <section class="request-section banner-admin-preview">
+        <h2>{{ _('معاينة الصورة الحالية') }}</h2>
+        {{ promo_image(homepage_banner) }}
+    </section>
+</div>
+{% endblock %}

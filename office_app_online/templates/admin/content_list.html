@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _(spec.title) }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _(spec.title) }}</h1><p>{{ rows|length }} {{ _('عنصر') }}</p></div>
+    <a class="office-cta" href="{{ url_for('admin.content_edit', entity=entity) }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>&nbsp;{{ _('إضافة') }}</a></header>
+<div class="table-responsive panel"><table class="table table-sm align-middle">
+    <thead><tr>{% for c in spec.columns %}{% set f = spec.fields|selectattr(0, 'equalto', c)|first %}<th>{{ _(f[1]) if f else c }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody>
+    {% for row in rows %}<tr>
+        {% for c in spec.columns %}{% set v = row[c] %}<td>{% if v is sameas true %}<i class="bi bi-check-circle-fill text-success" aria-label="{{ _('نعم') }}"></i>{% elif v is sameas false %}<i class="bi bi-dash-circle text-muted" aria-label="{{ _('لا') }}"></i>{% elif c == 'price' %}{{ '{:,}'.format(v).replace(',', ' ') }} ₽{% elif c == 'unit' %}{{ _(price_units.get(v, v)) }}{% elif c == 'city' %}{{ _(cities.get(v, v)) }}{% else %}{{ v|string|truncate(60) }}{% endif %}</td>{% endfor %}
+        <td class="text-nowrap">{% if entity == 'companies' %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.company_members', company_id=row.id) }}">{{ _('موظفو الشركة') }}</a>{% endif %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.content_edit', entity=entity, item_id=row.id) }}">{{ _('تعديل') }}</a>
+            <form class="d-inline" method="post" action="{{ url_for('admin.content_delete', entity=entity, item_id=row.id) }}" data-confirm="{{ _('هل أنت متأكد من الحذف؟') }}">
+                <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                <button class="btn btn-sm btn-outline-danger" type="submit">{{ _('حذف') }}</button></form></td>
+    </tr>{% else %}<tr><td colspan="{{ spec.columns|length + 1 }}">{{ _('لا توجد عناصر') }}</td></tr>{% endfor %}
+    </tbody>
+</table></div>
+{% endblock %}

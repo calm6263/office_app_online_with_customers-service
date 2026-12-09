@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ _('لوحة الطلبات') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+<div class="workspace-staff board-page" id="staffBoard"
+     data-state-url="{{ url_for('staff.board_state') }}"
+     data-fragment-url="{{ url_for('staff.board', fragment=1, mine=1 if mine else none) }}"
+     data-read-url="{{ url_for('staff.alerts_read') }}" data-csrf="{{ order_csrf_token() }}"
+     data-version="{{ version }}" data-last-alert="{{ last_alert }}"
+     data-new-label="{{ _('طلب جديد') }}">
+    <header class="workspace-head">
+        <div><h1><i class="bi bi-kanban" aria-hidden="true"></i> {{ _('لوحة الطلبات') }}</h1>
+            <p>{{ _('تتحدث تلقائيًا كل 10 ثوانٍ') }} · <span id="boardClock"></span></p></div>
+        <div class="board-tools">
+            <nav class="segmented">
+                <a href="{{ url_for('staff.board') }}" {% if not mine %}aria-current="page"{% endif %}>{{ _('كل الطلبات') }}</a>
+                <a href="{{ url_for('staff.board', mine=1) }}" {% if mine %}aria-current="page"{% endif %}>{{ _('طلباتي') }}</a>
+            </nav>
+            <a class="btn btn-outline-primary" href="{{ url_for('staff.customers') }}"><i class="bi bi-person-vcard" aria-hidden="true"></i> {{ _('العملاء') }}</a>
+            <a class="btn btn-outline-primary" href="{{ url_for('staff.tasks') }}"><i class="bi bi-list-check" aria-hidden="true"></i> {{ _('مهام اليوم') }}</a>
+            <button class="board-sound" type="button" id="soundToggle" aria-pressed="false">
+                <i class="bi bi-volume-mute" aria-hidden="true"></i> <span>{{ _('تفعيل الصوت') }}</span></button>
+        </div>
+    </header>
+    <div class="board-toast" id="boardToast" role="status" aria-live="polite" hidden></div>
+    <div id="boardColumns">{% include "staff/board_columns.html" %}</div>
+</div>
+<script src="{{ url_for('static', filename='js/staff-board.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ _('المتابعات') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+<div class="workspace-staff">
+    <header class="workspace-head"><div><h1>{{ _('المتابعات') }}</h1><p>{{ today.strftime('%d.%m.%Y') }}</p></div>
+        <nav class="segmented">
+            <a href="{{ url_for('staff.follow_ups') }}" {% if not everyone %}aria-current="page"{% endif %}>{{ _('متابعاتي') }}</a>
+            <a href="{{ url_for('staff.follow_ups', all=1) }}" {% if everyone %}aria-current="page"{% endif %}>{{ _('كل الموظفين') }}</a>
+        </nav></header>
+    {% include "staff/crm_nav.html" %}
+    <div class="table-responsive panel"><table class="table table-sm align-middle">
+        <thead><tr><th>{{ _('الموعد') }}</th><th>{{ _('ما المطلوب؟') }}</th><th>{{ _('العميل') }}</th><th>{{ _('الموظف المسؤول') }}</th><th></th></tr></thead>
+        <tbody>{% for f in page.items %}
+        <tr><td class="text-nowrap">{{ f.due_on.strftime('%d.%m.%Y') }}{% if f.due_on < today %} <strong class="is-overdue">{{ _('متأخرة') }}</strong>{% endif %}</td>
+            <td><bdi>{{ f.title }}</bdi></td>
+            <td>{% if f.customer %}<a href="{{ url_for('staff.customer_card', customer_id=f.customer_id) }}"><bdi>{{ f.customer.name }}</bdi></a>
+                {% else %}<a href="{{ url_for('staff.lead_card', lead_id=f.lead_id) }}"><bdi>{{ f.lead.name }}</bdi></a>{% endif %}</td>
+            <td><bdi>{{ f.assignee.username if f.assignee else '—' }}</bdi></td>
+            <td><form method="post" action="{{ url_for('staff.follow_up_done', follow_up_id=f.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                <input type="hidden" name="back" value="list"><button class="btn btn-sm btn-outline-primary">{{ _('تمت') }}</button></form></td></tr>
+        {% else %}<tr><td colspan="5">{{ _('لا توجد عناصر') }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if page.pages > 1 %}<nav class="pager">
+        {% if page.has_prev %}<a href="{{ url_for('staff.follow_ups', page=page.prev_num, all=1 if everyone else none) }}">‹</a>{% endif %}
+        <span>{{ page.page }} / {{ page.pages }}</span>
+        {% if page.has_next %}<a href="{{ url_for('staff.follow_ups', page=page.next_num, all=1 if everyone else none) }}">›</a>{% endif %}
+    </nav>{% endif %}
+</div>
+{% endblock %}

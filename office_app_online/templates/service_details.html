@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(service.name) }} · {{ _('مكتب خدمات ترجمة وتصديق') }}{% endblock %}
+
+{% block head %}
+    <meta name="description" content="{{ _(service.description) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/services.css') }}">
+{% endblock %}
+
+{% block content %}
+<nav class="my-3" aria-label="{{ _('الخدمات') }}">
+    <a class="office-catalog-link" href="{{ url_for('services_catalog') }}"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> {{ _('كل الخدمات') }}</a>
+</nav>
+<section class="services-hero" aria-labelledby="service-title">
+    <div>
+        <h1 id="service-title">{{ _(service.name) }}</h1>
+        <p>{{ _(service.description) }}</p>
+        {% set price = service_prices.get(slug) %}
+        {% if price %}<p class="service-price service-price-lg">{{ _('من') }} {{ '{:,}'.format(price[0]).replace(',', ' ') }} ₽ <small>{{ _(price_units[price[1]]) }}</small></p>{% endif %}
+        <a class="services-action" href="{{ url_for('new_service_request', service=slug) }}" data-order-open data-order-service="{{ service.name }}">{{ _('اطلب هذه الخدمة') }}</a>
+    </div>
+    <aside class="services-guide" aria-labelledby="prepare-title">
+        <h2 id="prepare-title">{{ _('قبل تقديم الطلب') }}</h2>
+        <ul>
+            <li>{{ _('جهّز نسخة واضحة من المستند.') }}</li>
+            {% if service.translation %}
+            <li>{{ _('حدّد لغات المستند واللغات التي تريد الترجمة إليها.') }}</li>
+            {% endif %}
+            <li>{{ _('اذكر في الطلب الجهة التي ستستخدم المستند لديها.') }}</li>
+        </ul>
+    </aside>
+</section>
+{% endblock %}

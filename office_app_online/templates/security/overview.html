@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+
+{% block title %}{{ _('أمان الحساب') }} · {{ _('غلاغول') }}{% endblock %}
+
+{% block content %}
+<div class="{{ 'workspace-staff' if kind == 'staff' else 'workspace-customer customer-area' }}">
+{% call page_heading(_('أمان الحساب')) %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('employee_requests') if kind == 'staff' else url_for('customer_dashboard') }}">{{ _('رجوع') }}</a>
+{% endcall %}
+
+<section class="mfa-card card">
+    <div class="card-body">
+        <h2 class="h5">{{ _('المصادقة الثنائية') }}</h2>
+        {% if enabled %}
+        <p class="mfa-ok"><i class="bi bi-shield-check" aria-hidden="true"></i>
+            {{ _('مفعّلة') }} · {{ _('تطبيق المصادقة') if method == 'totp' else _('رمز على البريد الإلكتروني') }}</p>
+        <p class="text-muted">{{ _('الرموز الاحتياطية المتبقية:') }} {{ recovery_left }}</p>
+        {% if recovery_left <= 3 %}<p class="text-danger">{{ _('الرموز الاحتياطية قاربت على النفاد. أنشئ رموزًا جديدة.') }}</p>{% endif %}
+
+        <form method="post" action="{{ url_for('security.confirm') }}" class="mfa-form">
+            <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            <div class="row g-2">
+                <div class="col-md-4"><label class="form-label" for="pw">{{ _('كلمة المرور') }}</label>
+                    <input class="form-control" id="pw" name="password" type="password" autocomplete="current-password" required></div>
+                <div class="col-md-3"><label class="form-label" for="cd">{{ _('رمز التحقق') }}</label>
+                    <input class="form-control" id="cd" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="16" required dir="ltr"></div>
+            </div>
+            <div class="mfa-actions">
+                <button class="btn btn-outline-primary" name="action" value="codes">{{ _('رموز احتياطية جديدة') }}</button>
+                <button class="btn btn-outline-primary" name="action" value="change">
+                    {{ _('ربط هاتف جديد') if kind == 'staff' else _('تغيير الطريقة أو الهاتف') }}</button>
+                {% if kind == 'customer' %}
+                <select class="form-select mfa-method" name="method" aria-label="{{ _('الطريقة') }}">
+                    <option value="totp">{{ _('تطبيق المصادقة') }}</option>
+                    {% if has_email %}<option value="email">{{ _('رمز على البريد الإلكتروني') }}</option>{% endif %}
+                </select>
+                {% endif %}
+                {% if not required %}
+                <button class="btn btn-outline-danger" name="action" value="disable" data-confirm="{{ _('إيقاف المصادقة الثنائية؟') }}">{{ _('إيقاف') }}</button>
+                {% endif %}
+            </div>
+        </form>
+        {% else %}
+        <p>{{ _('أضف خطوة ثانية للدخول: حتى لو عرف أحد كلمة مرورك لن يدخل بدون الرمز.') }}</p>
+        <form method="post" action="{{ url_for('security.confirm') }}" class="mfa-form">
+            <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            <input type="hidden" name="action" value="enable">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4"><label class="form-label" for="pw">{{ _('كلمة المرور') }}</label>
+                    <input class="form-control" id="pw" name="password" type="password" autocomplete="current-password" required></div>
+                <div class="col-md-4"><label class="form-label" for="method">{{ _('الطريقة') }}</label>
+                    <select class="form-select" id="method" name="method">
+                        <option value="totp">{{ _('تطبيق المصادقة') }}</option>
+                        {% if kind == 'customer' and has_email %}<option value="email">{{ _('رمز على البريد الإلكتروني') }}</option>{% endif %}
+                    </select></div>
+                <div class="col-md-3"><button class="btn btn-primary w-100" type="submit">{{ _('تفعيل') }}</button></div>
+            </div>
+        </form>
+        {% endif %}
+    </div>
+</section>
+
+<section class="mfa-card card">
+    <div class="card-body">
+        <h2 class="h5">{{ _('آخر أحداث الأمان') }}</h2>
+        {% if events %}
+        <ul class="mfa-events">
+            {% for event in events %}
+            <li><span>{{ _(security_event_labels.get(event.event, event.event)) }}</span>
+                <time dir="ltr">{{ event.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</time></li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted">{{ _('لا توجد أحداث بعد') }}</p>{% endif %}
+    </div>
+</section>
+</div>
+{% endblock %}

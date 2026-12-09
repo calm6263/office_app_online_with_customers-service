@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "homepage_banner.html" import promo_image %}
+
+{% block head %}
+    <meta name="description" content="{{ _('اختر الخدمة وأرسل مستنداتك وتابع طلبك من حسابك.') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/services.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="services-hero services-hero-home" aria-labelledby="catalog-title">
+    <div class="services-hero-copy">
+        <h1 id="catalog-title">{{ _('ترجمة المستندات وتصديقها عبر الإنترنت') }}</h1>
+        <p>{{ _('اختر الخدمة وأرسل مستنداتك وتابع طلبك من حسابك.') }}</p>
+        <div class="catalog-actions">
+            <a class="services-action" href="{{ url_for('new_service_request') }}">{{ _('ابدأ طلبك') }}</a>
+            <a class="office-catalog-link" href="#catalog"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> {{ _('كل الخدمات') }}</a>
+        </div>
+    </div>
+    <div class="catalog-photo">
+        <img src="{{ url_for('static', filename='img/translation-desk.webp') }}" alt="" fetchpriority="high" width="1200" height="800">
+    </div>
+</section>
+
+{% if homepage_banner is none or homepage_banner.enabled %}
+<section class="office-promo" aria-labelledby="promo-heading">
+    <div class="office-promo-copy">
+        <h2 id="promo-heading">{{ _('ترجمة موثّقة للمستندات') }}</h2>
+        <p>{{ _('أرسل مستنداتك ليُراجع المكتب متطلبات التوثيق ويعدّ عرض السعر.') }}</p>
+        <a class="services-action" href="{{ url_for('new_service_request', service='notarised-translation') }}">
+            {{ _('اطلب هذه الخدمة') }}
+        </a>
+    </div>
+    {{ promo_image(homepage_banner) }}
+</section>
+{% endif %}
+
+<section class="assistant-box" id="assistant" aria-labelledby="assistant-title">
+    <h2 id="assistant-title">{{ _('لا تعرف أي خدمة تحتاج؟') }}</h2>
+    <p>{{ _('صف مهمتك بكلماتك وسيقترح المساعد خدمات من قائمتنا. لا تكتب بيانات شخصية.') }}</p>
+    <form class="assistant-form" id="assistantForm" action="{{ url_for('search_services') }}" method="get"
+          data-ask="{{ url_for('ask_assistant') }}" data-error="{{ _('تعذر الحصول على إجابة. جرّب مجددًا أو استخدم البحث.') }}">
+        <input class="form-control" type="text" name="q" minlength="3" maxlength="300" required autocomplete="off"
+               aria-label="{{ _('صف مهمتك') }}" placeholder="{{ _('مثلًا: أحتاج إلى تقديم دبلومي لجامعة في الخارج') }}">
+        <button class="services-action" type="submit">{{ _('اقترح خدمة') }}</button>
+    </form>
+    <div id="assistantAnswer" aria-live="polite" hidden>
+        <p class="assistant-words" data-assistant-words hidden></p>
+        <div class="assistant-cards" data-assistant-cards></div>
+        <p class="assistant-note" data-assistant-note></p>
+    </div>
+</section>
+
+<div id="catalog" class="catalog-content">
+    <header class="catalog-heading">
+        <h2>{{ _('الخدمات') }}</h2>
+        <nav class="office-filter-links services-jump" aria-label="{{ _('فئات الخدمات') }}">
+            {% for group, (label, slugs) in service_groups.items() %}
+            <a href="#{{ group }}">{{ _(label) }}</a>
+            {% endfor %}
+        </nav>
+    </header>
+
+    {% call cache_block('services-grid') %}
+    {% for group, (label, slugs) in service_groups.items() %}
+    <section class="services-list service-group" id="{{ group }}" aria-labelledby="{{ group }}-title">
+        <h3 id="{{ group }}-title">{{ _(label) }}</h3>
+        <div class="services-grid">
+            {% for slug in slugs %}
+            {% set service = services[slug] %}
+            <a class="service-card" href="{{ url_for('service_details', slug=slug) }}">
+                <i class="bi bi-{{ service.icon }}" aria-hidden="true"></i>
+                <div>
+                    <h4>{{ _(service.name) }}</h4>
+                    <p>{{ _(service.description) }}</p>
+                    {% set price = service_prices.get(slug) %}
+                    {% if price %}<span class="service-price">{{ _('من') }} {{ '{:,}'.format(price[0]).replace(',', ' ') }} ₽ <small>{{ _(price_units[price[1]]) }}</small></span>{% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+    {% endcall %}
+</div>
+
+<section class="services-guide catalog-guide" aria-labelledby="guide-title">
+    <h2 id="guide-title">{{ _('كيف تقدّم طلبًا؟') }}</h2>
+    <ol>
+        <li>{{ _('اختر الخدمة التي تحتاجها.') }}</li>
+        <li>{{ _('أضف التفاصيل وأرفق المستندات.') }}</li>
+        <li>{{ _('تابع حالة الطلب في حسابك.') }}</li>
+    </ol>
+</section>
+{% endblock %}

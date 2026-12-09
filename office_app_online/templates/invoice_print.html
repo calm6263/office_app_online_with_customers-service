@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Счёт' if document == 'invoice' else 'Акт' }} № {{ invoice.number }}{% endblock %}
+{% block content %}
+<div class="invoice-tools no-print">
+    <a class="btn btn-sm btn-outline-secondary" href="{{ back }}">{{ _('رجوع') }}</a>
+    <a class="btn btn-sm btn-outline-primary" href="?doc=invoice">Счёт</a>
+    <a class="btn btn-sm btn-outline-primary" href="?doc=act">Акт</a>
+    <button class="btn btn-sm btn-primary" data-print><i class="bi bi-printer" aria-hidden="true"></i> {{ _('طباعة') }}</button>
+    {% if session.get('user') and is_admin and not invoice.is_paid %}
+    <form class="d-inline" method="post" action="{{ url_for('admin.invoice_paid', invoice_id=invoice.id) }}">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <button class="btn btn-sm btn-success" data-confirm="{{ _('تسجيل دفع الفاتورة؟') }}">{{ _('تسجيل الدفع') }}</button></form>
+    {% endif %}
+</div>
+<article class="invoice-sheet" lang="ru" dir="ltr">
+    <header>
+        <h1>{{ 'Счёт на оплату' if document == 'invoice' else 'Акт оказанных услуг' }} № {{ invoice.number }} от {{ invoice.created_at.strftime('%d.%m.%Y') }}</h1>
+        <p>Период: {{ invoice.period_start.strftime('%d.%m.%Y') }} — {{ invoice.period_end.strftime('%d.%m.%Y') }}</p>
+    </header>
+    <dl class="invoice-parties">
+        <dt>Исполнитель</dt><dd>{{ settings.payee or '—' }}, ИНН {{ settings.inn or '—' }}{% if settings.kpp %}, КПП {{ settings.kpp }}{% endif %}<br>
+            р/с {{ settings.account or '—' }} в {{ settings.bank or '—' }}, БИК {{ settings.bic or '—' }}, к/с {{ settings.corr_account or '—' }}</dd>
+        <dt>Заказчик</dt><dd>{{ invoice.company.name }}, ИНН {{ invoice.company.inn }}{% if invoice.company.kpp %}, КПП {{ invoice.company.kpp }}{% endif %}{% if invoice.company.address %}<br>{{ invoice.company.address }}{% endif %}</dd>
+        {% if invoice.company.contract_number %}<dt>Основание</dt><dd>Договор № {{ invoice.company.contract_number }}{% if invoice.company.contract_date %} от {{ invoice.company.contract_date.strftime('%d.%m.%Y') }}{% endif %}</dd>{% endif %}
+    </dl>
+    <table class="table table-sm invoice-lines">
+        <thead><tr><th>№</th><th>Услуга</th><th>Заявка</th><th>Дата</th><th class="text-end">Сумма, ₽</th></tr></thead>
+        <tbody>{% for line in invoice.lines %}<tr><td>{{ loop.index }}</td><td>{{ line.request.service_type|ru_service }}</td>
+            <td>№ {{ line.request_id }}</td><td>{{ line.request.request_date.strftime('%d.%m.%Y') }}</td>
+            <td class="text-end">{{ '{:,.2f}'.format(line.amount).replace(',', ' ') }}</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><th colspan="4" class="text-end">Итого (НДС не облагается)</th><th class="text-end">{{ '{:,.2f}'.format(invoice.total).replace(',', ' ') }}</th></tr></tfoot>
+    </table>
+    {% if document == 'act' %}<p>Услуги оказаны в полном объёме и в срок. Заказчик претензий по объёму, качеству и срокам не имеет.</p>
+    <div class="invoice-signs"><span>Исполнитель ____________</span><span>Заказчик ____________</span></div>
+    {% else %}<p>Оплата по настоящему счёту означает согласие с условиями договора.</p>{% endif %}
+    <p class="invoice-demo">Демонстрационный документ: реквизиты вымышленные.</p>
+</article>
+{% endblock %}

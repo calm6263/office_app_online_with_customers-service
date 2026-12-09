@@ -1,0 +1,56 @@
+{% from "office_ui.html" import order_status with context %}
+<div class="order-board">
+    <nav class="office-filter-links" aria-label="{{ _('تصفية الطلبات حسب الحالة') }}">
+        <a href="{{ url_for(current_endpoint) }}" {% if not active_filter %}aria-current="page"{% endif %}>
+            {{ _('الكل') }} <span>{{ total_orders }}</span>
+        </a>
+        {% for key, (label, statuses) in order_filters.items() %}
+        <a href="{{ url_for(current_endpoint, status=key) }}" {% if active_filter == key %}aria-current="page"{% endif %}>
+            {{ _(label) }}
+        </a>
+        {% endfor %}
+    </nav>
+
+    {% if requests %}
+    <ul class="order-board-list">
+        {% for order in requests %}
+        <li class="order-board-item">
+            <div class="order-board-copy">
+                <div class="order-board-meta">
+                    <bdi>#{{ order.id }}</bdi>
+                    <time datetime="{{ order.request_date.date().isoformat() }}"><bdi>{{ order.request_date.strftime('%d.%m.%Y') }}</bdi></time>
+                    {% if order.location %}<span>{{ _(cities.get(order.location.city, order.location.city)) }}</span>{% endif %}
+                </div>
+                <h2><a href="{{ url_for('view_request', request_id=order.id) }}">{{ _(order.service_type) }}</a></h2>
+                {% if staff_board %}
+                <p>{{ order.workflow.contact_name if order.workflow else order.customer.name }}</p>
+                {% endif %}
+            </div>
+            {{ order_status(order.status) }}
+            <div class="order-board-actions">
+                <a class="btn btn-outline-primary btn-sm" href="{{ url_for('view_request', request_id=order.id) }}">
+                    {{ _('تفاصيل') }}
+                </a>
+                {% if not staff_board and order.service_type in service_slug_by_name %}
+                <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('new_service_request', service=service_slug_by_name[order.service_type], repeat=order.id) }}">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ _('اطلب مجددًا') }}
+                </a>
+                {% endif %}
+                {% if staff_board and order.status == 'جديد' and not order.transaction_id %}
+                <a class="btn btn-primary btn-sm" href="{{ url_for('create_transaction_from_request', request_id=order.id) }}">
+                    {{ _('إرسال عرض السعر') if order.workflow else _('إنشاء معاملة') }}
+                </a>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="order-board-empty">
+        <p>{{ _('لا توجد طلبات بهذه الحالة') if active_filter else _('لا توجد طلبات خدمات مسجلة') }}</p>
+        {% if active_filter %}
+        <a href="{{ url_for(current_endpoint) }}">{{ _('عرض كل الطلبات') }}</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>

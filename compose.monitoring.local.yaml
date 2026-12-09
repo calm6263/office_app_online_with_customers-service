@@ -1,0 +1,11 @@
+# Local laptop only, together with compose.monitoring.yaml: monitoring never starts by itself.
+#   docker compose -f compose.yaml -f compose.demo.yaml -f compose.monitoring.yaml -f compose.monitoring.local.yaml up -d
+services:
+  prometheus: {restart: "no"}
+  blackbox: {restart: "no"}
+  alertmanager: {restart: "no"}
+  grafana: {restart: "no"}
+  glitchtip-db: {restart: "no"}
+  glitchtip-redis: {restart: "no"}
+  glitchtip: {restart: "no"}
+  glitchtip-worker: {restart: "no"}

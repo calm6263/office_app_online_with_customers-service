@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ _('بطاقة العميل') }} · {{ _('غلاغول') }}{% endblock %}
+{% macro money(value) %}<bdi dir="ltr">{{ '{:,.0f}'.format(value or 0)|replace(',', ' ') }} ₽</bdi>{% endmacro %}
+{% block content %}
+<div class="workspace-staff">
+    <header class="workspace-head"><div><h1><bdi>{{ customer.name }}</bdi></h1>
+        <p>{% if phone %}<bdi dir="ltr">{{ phone|ru_phone }}</bdi>{% endif %}{% if customer.email %} · <bdi dir="ltr">{{ customer.email }}</bdi>{% endif %}
+            {% if customer.company_link %} · <bdi>{{ customer.company_link.company.name }}</bdi>{% endif %}
+            {% if customer.phone.startswith('guest:') %} · {{ _('ضيف') }}{% endif %}</p></div>
+        <a class="btn btn-outline-primary" href="{{ url_for('staff.customers') }}">{{ _('العملاء') }}</a></header>
+    <div class="kpi-grid">
+        <article class="kpi"><p>{{ _('الطلبات') }}</p><strong>{{ totals.orders if totals else 0 }}</strong></article>
+        <article class="kpi"><p>{{ _('المدفوع') }}</p><strong>{{ money(totals.paid if totals else 0) }}</strong></article>
+        <article class="kpi {{ 'kpi-warn' if totals and totals.remaining > 0 }}"><p>{{ _('المتبقي') }}</p><strong>{{ money(totals.remaining if totals else 0) }}</strong></article>
+    </div>
+    <section class="panel mb-3">
+        <h2>{{ _('التصنيفات') }}</h2>
+        <div class="filter-row">
+            {% for name in tags %}<form method="post" action="{{ url_for('staff.customer_tags', customer_id=customer.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                <input type="hidden" name="name" value="{{ name }}"><input type="hidden" name="remove" value="1">
+                <button class="btn btn-sm btn-outline-secondary" aria-label="{{ _('حذف') }}: {{ name }}"><bdi>{{ name }}</bdi> ×</button></form>{% endfor %}
+        </div>
+        <form class="filter-row mb-0" method="post" action="{{ url_for('staff.customer_tags', customer_id=customer.id) }}">
+            <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            <input class="form-control form-control-sm" name="name" maxlength="30" required list="known-tags" autocomplete="off" placeholder="{{ _('تصنيف جديد') }}" aria-label="{{ _('تصنيف جديد') }}">
+            <datalist id="known-tags">{% for name in known_tags %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+            <button class="btn btn-sm btn-primary" type="submit">{{ _('إضافة') }}</button>
+        </form>
+    </section>
+    {% with target = 'customers', target_id = customer.id %}{% include "staff/crm_activity.html" %}{% endwith %}
+    <section class="panel mb-3"><h2>{{ _('الطلبات') }}</h2>
+        <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>#</th><th>{{ _('التاريخ') }}</th><th>{{ _('الخدمة') }}</th><th>{{ _('الحالة') }}</th><th>{{ _('المدفوع') }}</th><th>{{ _('المتبقي') }}</th></tr></thead>
+            <tbody>{% for o in page.items %}
+            <tr><td><a href="{{ url_for('view_request', request_id=o.id) }}">{{ o.id }}</a></td><td>{{ o.request_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ _(o.service_type) }}</td><td><span class="badge office-status-info">{{ _(o.status) }}</span></td>
+                <td class="text-nowrap">{{ money(o.transaction.paid_amount) if o.transaction else '—' }}</td>
+                <td class="text-nowrap">{{ money(o.transaction.remaining_amount) if o.transaction else '—' }}</td></tr>
+            {% else %}<tr><td colspan="6">{{ _('لا توجد طلبات') }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+        {% if page.pages > 1 %}<nav class="pager">
+            {% if page.has_prev %}<a href="{{ url_for('staff.customer_card', customer_id=customer.id, page=page.prev_num) }}">‹</a>{% endif %}
+            <span>{{ page.page }} / {{ page.pages }}</span>
+            {% if page.has_next %}<a href="{{ url_for('staff.customer_card', customer_id=customer.id, page=page.next_num) }}">›</a>{% endif %}
+        </nav>{% endif %}
+    </section>
+    <section class="panel"><h2>{{ _('آخر الرسائل') }}</h2>
+        <div class="table-responsive"><table class="table table-sm align-middle">
+            <thead><tr><th>{{ _('الوقت') }}</th><th>{{ _('الطلب') }}</th><th>{{ _('القناة') }}</th><th>{{ _('النص') }}</th><th>{{ _('الحالة') }}</th></tr></thead>
+            <tbody>{% for m in messages %}
+            <tr><td class="text-nowrap">{{ m.created_at.strftime('%d.%m %H:%M') }}</td><td>#{{ m.request_id }}</td>
+                <td>{{ 'SMS' if m.channel == 'sms' else 'Email' }}</td><td class="small">{{ m.body|truncate(90) }}</td>
+                <td>{{ _({'pending': 'بالانتظار', 'sent': 'أُرسلت', 'test': 'وضع الاختبار', 'failed': 'فشلت', 'skipped': 'تُخطّيت'}.get(m.status, m.status)) }}</td></tr>
+            {% else %}<tr><td colspan="5">{{ _('لا توجد عناصر') }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </section>
+</div>
+{% endblock %}

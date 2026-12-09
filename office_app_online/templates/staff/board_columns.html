@@ -1,0 +1,21 @@
+<div class="board-columns">
+    {% for status in columns %}
+    <section class="board-column board-col-{{ loop.index }}" aria-labelledby="col-{{ loop.index }}">
+        <h2 id="col-{{ loop.index }}">{{ _(status) }} <span class="board-count">{{ grouped[status]|length }}</span></h2>
+        {% for o in grouped[status] %}
+        {% set due = o.assignment.due_on if o.assignment else none %}
+        <a class="board-card {{ 'is-overdue' if due and due < today else ('is-due' if due and due == today else '') }}" href="{{ url_for('view_request', request_id=o.id) }}">
+            <span class="board-card-id">#{{ o.id }}</span>
+            <strong>{{ _(o.service_type) }}</strong>
+            <span>{{ o.customer.name if o.customer else '' }}{% if o.location %} · {{ _(cities.get(o.location.city, '')) }}{% endif %}</span>
+            <span class="board-card-meta">
+                <i class="bi bi-clock" aria-hidden="true"></i> {{ o.request_date.strftime('%d.%m %H:%M') }}
+                {% if o.options and o.options.readiness in ['same_day', 'next_day'] %}<b class="board-flag">{{ _('عاجل') }}</b>{% endif %}
+                {% if o.assignment and o.assignment.user %}<span><i class="bi bi-person" aria-hidden="true"></i> {{ o.assignment.user.username }}</span>{% endif %}
+                {% if due %}<span><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ due.strftime('%d.%m') }}</span>{% endif %}
+            </span>
+        </a>
+        {% else %}<p class="board-empty">{{ _('لا توجد طلبات') }}</p>{% endfor %}
+    </section>
+    {% endfor %}
+</div>

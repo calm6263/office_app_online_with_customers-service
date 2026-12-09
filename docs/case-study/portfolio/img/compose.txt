@@ -1,0 +1,16 @@
+$ docker compose ps
+alertmanager      running 
+backup            running 
+blackbox          running 
+db                running (healthy)
+glitchtip-db      running 
+glitchtip-redis   running 
+glitchtip         running 
+glitchtip-worker  running 
+grafana           running 
+mailpit           running (healthy)
+nginx             running 
+prometheus        running 
+redis             running (healthy)
+web               running (healthy)
+worker            running (healthy)

@@ -1,0 +1,6 @@
+{% macro promo_image(settings) %}
+<div class="office-promo-photo">
+    <img src="{{ url_for('homepage_banner_image') if settings and settings.has_image else url_for('static', filename='img/notary-banner.webp') }}"
+         alt="" width="900" height="600" loading="lazy">
+</div>
+{% endmacro %}

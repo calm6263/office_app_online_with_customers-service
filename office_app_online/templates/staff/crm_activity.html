@@ -1,0 +1,51 @@
+{# needs: target ('customers' or 'leads'), target_id #}
+<div class="panel-grid">
+<section class="panel">
+    <h2>{{ _('المتابعات') }}</h2>
+    <form method="post" action="{{ url_for('staff.follow_up_add', target=target, target_id=target_id) }}" class="mb-3">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <input class="form-control mb-2" name="title" maxlength="200" required placeholder="{{ _('ما المطلوب؟') }}" aria-label="{{ _('ما المطلوب؟') }}">
+        <div class="filter-row">
+            <input class="form-control form-control-sm" type="date" name="due_on" required min="{{ today.isoformat() }}" value="{{ today.isoformat() }}" aria-label="{{ _('الموعد') }}">
+            <select class="form-select form-select-sm" name="assignee_id" aria-label="{{ _('الموظف المسؤول') }}">
+                {% for u in assignable_staff() %}<option value="{{ u.id }}" {% if u.id == me.id %}selected{% endif %}>{{ u.username }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-primary" type="submit">{{ _('حفظ') }}</button>
+        </div>
+    </form>
+    <ul class="task-list">
+        {% for f in follow_ups %}<li><bdi>{{ f.title }}</bdi>
+            <small>{% if f.due_on < today %}<strong class="is-overdue">{{ _('متأخرة') }}</strong> · {% endif %}{{ f.due_on.strftime('%d.%m.%Y') }}{% if f.assignee %} · <bdi>{{ f.assignee.username }}</bdi>{% endif %}</small>
+            <form method="post" action="{{ url_for('staff.follow_up_done', follow_up_id=f.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                <button class="btn btn-sm btn-outline-primary">{{ _('تمت') }}</button></form></li>
+        {% else %}<li class="text-muted">{{ _('لا شيء الآن') }}</li>{% endfor %}
+    </ul>
+</section>
+<section class="panel">
+    <h2>{{ _('سجل التواصل والملاحظات') }}</h2>
+    <p class="text-muted small">{{ _('يراها الموظفون فقط. لا تكتب فيها بيانات جوازات أو وثائق.') }}</p>
+    <form method="post" action="{{ url_for('staff.note_add', target=target, target_id=target_id) }}" class="mb-3">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <textarea class="form-control mb-2" name="body" rows="2" maxlength="{{ note_limit }}" required aria-label="{{ _('سجل التواصل والملاحظات') }}"></textarea>
+        <div class="filter-row">
+            <select class="form-select form-select-sm" name="kind" aria-label="{{ _('النوع') }}">
+                {% for key, label in note_kinds.items() %}<option value="{{ key }}">{{ _(label) }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-primary" type="submit">{{ _('حفظ') }}</button>
+        </div>
+    </form>
+    <ol class="timeline">
+        {% for n in notes %}
+        <li class="timeline-item actor-staff">
+            <time>{{ n.created_at.strftime('%d.%m.%Y %H:%M') }} · <bdi>{{ n.author }}</bdi></time>
+            <strong>{{ _(note_kinds[n.kind]) }}</strong>
+            <span class="text-break" style="white-space: pre-line"><bdi>{{ n.body }}</bdi></span>
+            {% if me.role == 'admin' or n.author == me.username %}
+            <form method="post" action="{{ url_for('staff.note_delete', note_id=n.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                <button class="btn btn-sm btn-outline-secondary" data-confirm="{{ _('حذف هذه الملاحظة؟') }}">{{ _('حذف') }}</button></form>
+            {% endif %}
+        </li>
+        {% else %}<li>{{ _('لا توجد عناصر') }}</li>{% endfor %}
+    </ol>
+</section>
+</div>

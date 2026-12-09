@@ -1,34 +1,34 @@
 {% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+
+{% block title %}{{ _('إدارة المستخدمين') }} · {{ _('غلاغول') }}{% endblock %}
 
 {% block content %}
-<div class="card shadow">
-    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0"><i class="bi bi-people"></i> إدارة المستخدمين</h5>
-        <a href="{{ url_for('main') }}" class="btn btn-light">
-            <i class="bi bi-arrow-left"></i> رجوع
-        </a>
-    </div>
-    
+{% call page_heading(_('إدارة المستخدمين')) %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('employee_requests') }}">{{ _('رجوع') }}</a>
+{% endcall %}
+
+<div class="card">
     <div class="card-body">
         <div class="mb-4">
-            <h6 class="mb-3"><i class="bi bi-plus-circle"></i> إضافة مستخدم جديد</h6>
+            <h6 class="mb-3"><i class="bi bi-plus-circle"></i> {{ _('إضافة مستخدم جديد') }}</h6>
             <form id="addUserForm" class="row g-3">
                 <div class="col-md-3">
-                    <input type="text" class="form-control" id="newUsername" placeholder="اسم المستخدم" required>
+                    <input type="text" class="form-control" id="newUsername" placeholder="{{ _('اسم المستخدم') }}" required>
                 </div>
                 <div class="col-md-3">
-                    <input type="password" class="form-control" id="newPassword" placeholder="كلمة المرور" required>
+                    <input type="password" class="form-control" id="newPassword" placeholder="{{ _('كلمة المرور') }}" required>
                 </div>
                 <div class="col-md-3">
                     <select class="form-select" id="newRole">
-                        <option value="user">مستخدم عادي</option>
-                        <option value="manager">مدير</option>
-                        <option value="admin">مدير عام</option>
+                        <option value="user">{{ _('مستخدم عادي') }}</option>
+                        <option value="manager">{{ _('مدير') }}</option>
+                        <option value="admin">{{ _('مدير عام') }}</option>
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <button type="submit" class="btn btn-success w-100">
-                        <i class="bi bi-person-plus"></i> إضافة
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-person-plus"></i> {{ _('إضافة') }}
                     </button>
                 </div>
             </form>
@@ -36,11 +36,12 @@
         
         <div class="table-responsive">
             <table class="table table-hover">
-                <thead class="table-dark">
+                <thead class="office-table-heading">
                     <tr>
-                        <th>👤 اسم المستخدم</th>
-                        <th>🔑 دور المستخدم</th>
-                        <th>الإجراءات</th>
+                        <th>{{ _('اسم المستخدم') }}</th>
+                        <th>{{ _('دور المستخدم') }}</th>
+                        <th>{{ _('المصادقة الثنائية') }}</th>
+                        <th>{{ _('الإجراءات') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -49,26 +50,40 @@
                         <td>{{ user.username }}</td>
                         <td>
                             {% if user.role == 'admin' %}
-                            <span class="badge bg-danger">مدير عام</span>
+                            <span class="badge office-status-ready">{{ _('مدير عام') }}</span>
                             {% elif user.role == 'manager' %}
-                            <span class="badge bg-warning">مدير</span>
+                            <span class="badge office-status-info">{{ _('مدير') }}</span>
                             {% else %}
-                            <span class="badge bg-primary">مستخدم</span>
+                            <span class="badge office-status-info">{{ _('مستخدم') }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.id in mfa_enabled %}
+                            <span class="badge office-status-ready"><i class="bi bi-shield-check" aria-hidden="true"></i> {{ _('مفعّلة') }}</span>
+                            {% if user.username != session['user'] %}
+                            <form method="post" action="{{ url_for('security.admin_reset_staff', user_id=user.id) }}" class="d-inline"
+                                  data-confirm="{{ _('إعادة ضبط المصادقة الثنائية لهذا الموظف؟ سيضبطها من جديد عند دخوله التالي.') }}">
+                                <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                                <button class="btn btn-sm btn-outline-warning" type="submit">{{ _('إعادة ضبط') }}</button>
+                            </form>
+                            {% endif %}
+                            {% else %}
+                            <span class="badge office-status-info">{{ _('ستُضبط عند الدخول التالي') if staff_mfa_required() else _('غير مفعّلة') }}</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="btn-group">
-                                <button class="btn btn-sm btn-warning update-password-btn" 
+                                <button class="btn btn-sm btn-outline-primary update-password-btn" 
                                     data-user-id="{{ user.id }}"
                                     data-user-role="{{ user.role }}"
-                                    title="تعديل كلمة المرور">
+                                    title="{{ _('تعديل كلمة المرور') }}">
                                     <i class="bi bi-key"></i>
                                 </button>
                                 
-                                {% if user.username != 'ابراهيم' %}
+                                {% if user.username != session['user'] %}
                                 <button class="btn btn-sm btn-danger delete-user-btn" 
                                     data-user-id="{{ user.id }}"
-                                    title="حذف المستخدم">
+                                    title="{{ _('حذف المستخدم') }}">
                                     <i class="bi bi-trash"></i>
                                 </button>
                                 {% endif %}
@@ -87,35 +102,43 @@
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">تحديث بيانات المستخدم</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title">{{ _('تحديث بيانات المستخدم') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ _('إغلاق') }}"></button>
             </div>
             <form id="updatePasswordForm">
                 <div class="modal-body">
                     <input type="hidden" id="updateUserId">
                     <div class="mb-3">
-                        <label for="newPasswordInput" class="form-label">كلمة المرور الجديدة</label>
-                        <input type="password" class="form-control" id="newPasswordInput" required>
+                        <label for="newPasswordInput" class="form-label">{{ _('كلمة المرور الجديدة') }}</label>
+                        <input type="password" class="form-control" id="newPasswordInput" autocomplete="new-password">
                     </div>
                     <div class="mb-3">
-                        <label for="updateUserRole" class="form-label">دور المستخدم</label>
+                        <label for="updateUserActive" class="form-label">{{ _('حالة الحساب') }}</label>
+                        <select class="form-select" id="updateUserActive">
+                            <option value="">{{ _('بدون تغيير') }}</option>
+                            <option value="1">{{ _('نشط') }}</option>
+                            <option value="0">{{ _('معطّل (ينهي جلساته فورًا)') }}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="updateUserRole" class="form-label">{{ _('دور المستخدم') }}</label>
                         <select class="form-select" id="updateUserRole">
-                            <option value="user">مستخدم عادي</option>
-                            <option value="manager">مدير</option>
-                            <option value="admin">مدير عام</option>
+                            <option value="user">{{ _('مستخدم عادي') }}</option>
+                            <option value="manager">{{ _('مدير') }}</option>
+                            <option value="admin">{{ _('مدير عام') }}</option>
                         </select>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
-                    <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ _('إلغاء') }}</button>
+                    <button type="submit" class="btn btn-primary">{{ _('حفظ التغييرات') }}</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
 // إضافة مستخدم جديد
 document.getElementById('addUserForm').addEventListener('submit', async function(e) {
     e.preventDefault();
@@ -145,7 +168,7 @@ document.getElementById('addUserForm').addEventListener('submit', async function
             alert(result.message);
         }
     } catch (error) {
-        alert('حدث خطأ أثناء الإضافة');
+        alert({{ _('حدث خطأ أثناء الإضافة')|tojson }});
     }
 });
 
@@ -178,7 +201,8 @@ document.getElementById('updatePasswordForm').addEventListener('submit', async f
             },
             body: new URLSearchParams({
                 'password': newPassword,
-                'role': newRole
+                'role': newRole,
+                'is_active': document.getElementById('updateUserActive').value
             })
         });
         
@@ -190,7 +214,7 @@ document.getElementById('updatePasswordForm').addEventListener('submit', async f
             alert(result.message);
         }
     } catch (error) {
-        alert('حدث خطأ أثناء التحديث');
+        alert({{ _('حدث خطأ أثناء التحديث')|tojson }});
     }
 });
 
@@ -199,7 +223,7 @@ document.querySelectorAll('.delete-user-btn').forEach(btn => {
     btn.addEventListener('click', async function() {
         const userId = this.dataset.userId;
         
-        if (confirm('هل أنت متأكد من حذف هذا المستخدم؟')) {
+        if (confirm({{ _('هل أنت متأكد من حذف هذا المستخدم؟')|tojson }})) {
             try {
                 const response = await fetch(`/delete_user/${userId}`, {
                     method: 'POST'
@@ -213,10 +237,46 @@ document.querySelectorAll('.delete-user-btn').forEach(btn => {
                     alert(result.message);
                 }
             } catch (error) {
-                alert('حدث خطأ أثناء الحذف');
+                alert({{ _('حدث خطأ أثناء الحذف')|tojson }});
             }
         }
     });
 });
 </script>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h2 class="h6 mb-3"><i class="bi bi-shield-lock" aria-hidden="true"></i> {{ _('إعادة ضبط المصادقة الثنائية لعميل') }}</h2>
+        <p class="text-muted small">{{ _('فقط بعد التحقق من هوية العميل شخصيًا أو بالهاتف. ستُنهى جلساته ويصله إشعار على البريد.') }}</p>
+        <form method="post" action="{{ url_for('security.admin_reset_customer') }}" class="row g-2"
+              data-confirm="{{ _('إعادة ضبط المصادقة الثنائية لهذا العميل؟') }}">
+            <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            <div class="col-md-4"><input class="form-control" name="phone" type="tel" placeholder="+7 (900) 000-00-00" required aria-label="{{ _('رقم هاتف العميل') }}"></div>
+            <div class="col-md-3"><button class="btn btn-outline-warning w-100" type="submit">{{ _('إعادة ضبط') }}</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-body">
+        <h2 class="h6 mb-3"><i class="bi bi-journal-text" aria-hidden="true"></i> {{ _('سجل أحداث الأمان') }}</h2>
+        <div class="table-responsive">
+        <table class="table table-sm">
+            <thead><tr><th>{{ _('الوقت') }}</th><th>{{ _('الحساب') }}</th><th>{{ _('الحدث') }}</th><th>{{ _('المنفّذ') }}</th></tr></thead>
+            <tbody>
+            {% for event in security_log %}
+            <tr>
+                <td dir="ltr">{{ event.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{% if event.account_kind == 'staff' %}{{ staff_names.get(event.account_id, '#' ~ event.account_id) }}{% else %}{{ _('عميل') }} #{{ event.account_id }}{% endif %}</td>
+                <td>{{ _(security_event_labels.get(event.event, event.event)) }}</td>
+                <td>{{ event.actor or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted">{{ _('لا توجد أحداث بعد') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+</div>
 {% endblock %}

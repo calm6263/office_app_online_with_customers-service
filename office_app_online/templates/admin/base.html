@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{% block admin_title %}{% endblock %} · {{ _('لوحة المدير') }}{% endblock %}
+{% block content %}
+<div class="workspace workspace-admin">
+    <aside class="workspace-nav" aria-label="{{ _('لوحة المدير') }}">
+        <p class="workspace-badge"><i class="bi bi-shield-lock" aria-hidden="true"></i> {{ _('لوحة المدير') }}</p>
+        <nav>
+            {% set ep = request.endpoint %}
+            <a href="{{ url_for('admin.overview') }}" {% if ep == 'admin.overview' %}aria-current="page"{% endif %}><i class="bi bi-speedometer2" aria-hidden="true"></i> {{ _('نظرة عامة') }}</a>
+            <a href="{{ url_for('admin.reports') }}" {% if ep == 'admin.reports' %}aria-current="page"{% endif %}><i class="bi bi-bar-chart-line" aria-hidden="true"></i> {{ _('التقارير') }}</a>
+            <a href="{{ url_for('admin.orders') }}" {% if ep in ['admin.orders', 'admin.order_trace'] %}aria-current="page"{% endif %}><i class="bi bi-inboxes" aria-hidden="true"></i> {{ _('الطلبات') }}</a>
+            <a href="{{ url_for('staff.customers') }}"><i class="bi bi-person-vcard" aria-hidden="true"></i> {{ _('العملاء') }}</a>
+            <a href="{{ url_for('admin.invoices') }}" {% if ep in ['admin.invoices', 'admin.invoice_view'] %}aria-current="page"{% endif %}><i class="bi bi-receipt" aria-hidden="true"></i> {{ _('فواتير الشركات') }}</a>
+            <a href="{{ url_for('admin.messages') }}" {% if ep == 'admin.messages' %}aria-current="page"{% endif %}><i class="bi bi-chat-dots" aria-hidden="true"></i> {{ _('رسائل العملاء') }}</a>
+            <a href="{{ url_for('review_transactions') }}"><i class="bi bi-cash-stack" aria-hidden="true"></i> {{ _('مراجعة المعاملات') }}</a>
+            <p class="workspace-nav-label">{{ _('المحتوى') }}</p>
+            {% for key, section in admin_sections.items() %}
+            <a href="{{ url_for('admin.content_list', entity=key) }}" {% if request.view_args and request.view_args.get('entity') == key %}aria-current="page"{% endif %}><i class="bi bi-pencil-square" aria-hidden="true"></i> {{ _(section.title) }}</a>
+            {% endfor %}
+            <a href="{{ url_for('price_list') }}" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> {{ _('الأسعار') }}</a>
+            <p class="workspace-nav-label">{{ _('الإدارة') }}</p>
+            <a href="{{ url_for('admin.settings') }}" {% if ep == 'admin.settings' %}aria-current="page"{% endif %}><i class="bi bi-telephone" aria-hidden="true"></i> {{ _('بيانات التواصل') }}</a>
+            <a href="{{ url_for('manage_users') }}"><i class="bi bi-people" aria-hidden="true"></i> {{ _('الموظفون والصلاحيات') }}</a>
+            <a href="{{ url_for('admin.audit_log') }}" {% if ep == 'admin.audit_log' %}aria-current="page"{% endif %}><i class="bi bi-clock-history" aria-hidden="true"></i> {{ _('سجل التغييرات') }}</a>
+        </nav>
+    </aside>
+    <section class="workspace-main">
+        {% block admin_content %}{% endblock %}
+    </section>
+</div>
+{% endblock %}

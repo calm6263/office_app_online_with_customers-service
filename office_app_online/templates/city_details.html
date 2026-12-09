@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _(city_label) }} · {{ _('مكتب ترجمة') }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/services.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="services-hero" aria-labelledby="city-title">
+    <div>
+        <h1 id="city-title">{{ _(city_label) }}</h1>
+        <p>{{ _('قدّم طلب الترجمة عبر الإنترنت، وحدّد طريقة الاستلام التي تناسبك.') }}</p>
+        <a class="services-action" href="{{ url_for('new_service_request') }}" data-order-open>{{ _('ابدأ طلبك') }}</a>
+    </div>
+    <div class="services-guide">
+        <h2>{{ _('استلام المستندات') }}</h2>
+        <p>{{ _('اختر النسخة الإلكترونية أو حدّد عنوانك للبريد أو المندوب. يراجع المكتب خيارات التسليم معك عند التسعير.') }}</p>
+        <a href="{{ url_for('payment_delivery') }}">{{ _('الدفع والتسليم') }}</a>
+        {% if office %}
+        <h2 class="mt-3">{{ _('نقطة الاستلام') }}</h2>
+        <p><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ lf(office, 'address') }}<br>
+           <i class="bi bi-signpost" aria-hidden="true"></i> {{ lf(office, 'directions') }}<br>
+           <i class="bi bi-clock" aria-hidden="true"></i> {{ _(office_hours) }} · {{ _('يرجى الاتصال قبل الزيارة.') }}</p>
+        <a href="https://yandex.ru/maps/?text={{ lf(office, 'address')|urlencode }}" target="_blank" rel="noopener noreferrer">{{ _('افتح على الخريطة') }}</a>
+        {% endif %}
+    </div>
+</section>
+<section class="services-list" aria-labelledby="city-services-title">
+    <h2 id="city-services-title">{{ _('الخدمات') }}</h2>
+    <div class="services-grid">
+        {% for product, label in footer_services.items() %}
+        <a class="service-card" href="{{ url_for('service_details', slug=product) }}">
+            <i class="bi bi-{{ services[product].icon }}" aria-hidden="true"></i>
+            <div>
+                <h3>{{ _(label) }}</h3>
+                <p>{{ _(services[product].description) }}</p>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    <a class="office-catalog-link" href="{{ url_for('services_catalog') }}"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> {{ _('كل الخدمات') }}</a>
+</section>
+{% endblock %}

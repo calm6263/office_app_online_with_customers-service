@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('مسار الطلب') }} #{{ order.id }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _('مسار الطلب') }} #{{ order.id }}</h1>
+    <p>{{ _(order.service_type) }} · {{ order.request_date.strftime('%d.%m.%Y %H:%M') }}</p></div>
+    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('view_request', request_id=order.id) }}">{{ _('تفاصيل الطلب') }}</a></header>
+<ol class="timeline">
+    {% for e in events %}
+    <li class="timeline-item actor-{{ e.actor_type }}">
+        <time>{{ e.created_at.strftime('%d.%m.%Y %H:%M') }}</time>
+        <strong>{% if e.to_status %}{% if e.from_status %}{{ _(e.from_status) }} → {% endif %}{{ _(e.to_status) }}{% else %}{{ _('رقم تتبع الشحنة') }}{% endif %}</strong>
+        <span>{{ _({'staff': 'موظف', 'customer': 'عميل', 'system': 'النظام'}[e.actor_type]) }}{% if e.actor_type == 'staff' %}: {{ e.actor }}{% endif %}</span>
+    </li>
+    {% else %}<li>{{ _('لا توجد أحداث بعد') }}</li>{% endfor %}
+</ol>
+{% endblock %}

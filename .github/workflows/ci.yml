@@ -1,0 +1,74 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env: {POSTGRES_PASSWORD: ci-only, POSTGRES_DB: glagol_test}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      OFFICE_LOG_FILE: ""
+      OFFICE_PG_TEST_URI: postgresql+psycopg://postgres:ci-only@127.0.0.1/glagol_test
+      OFFICE_PG_RLS_URI: postgresql+psycopg://glagol_app:ci-app@127.0.0.1/glagol_rls
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core postgresql-client
+      - run: pip install -r requirements.txt
+      - name: Migrated database + restricted application role for the RLS checks
+        env: {PGPASSWORD: ci-only}
+        run: |
+          createdb -h 127.0.0.1 -U postgres glagol_rls
+          OFFICE_DATABASE_URI=postgresql+psycopg://postgres:ci-only@127.0.0.1/glagol_rls flask --app office_app_online.app db upgrade
+          OFFICE_DATABASE_URI=postgresql+psycopg://postgres:ci-only@127.0.0.1/glagol_rls flask --app office_app_online.app db check
+          PGHOST=127.0.0.1 POSTGRES_USER=postgres POSTGRES_DB=glagol_rls APP_DB_USER=glagol_app APP_DB_PASSWORD=ci-app sh docker/postgres/app-role.sh
+      - run: ci/run_checks.sh tests
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip}
+      - run: pip install bandit pip-audit
+      - run: ci/run_checks.sh security
+      - name: Secret scan (files + history)
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --redact --no-banner
+      - name: Dockerfile lint
+        run: docker run --rm -i hadolint/hadolint:v2.12.0 hadolint --ignore DL3008 - < Dockerfile
+
+  image:
+    runs-on: ubuntu-latest
+    needs: [tests, security]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t glagol-office:ci .
+      - name: Image vulnerabilities (fail only on fixable HIGH/CRITICAL)
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1
+          image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL glagol-office:ci
+      - name: Full stack smoke test (PostgreSQL + RLS role, Redis, nginx)
+        run: |
+          python3 -c 'import secrets
+          print("OFFICE_SECRET_KEY=" + secrets.token_hex(32))
+          print("OFFICE_DB_OWNER_PASSWORD=" + secrets.token_urlsafe(16))
+          print("OFFICE_DB_APP_PASSWORD=" + secrets.token_urlsafe(16))' > .env
+          docker tag glagol-office:ci glagol-office:local
+          docker compose up -d --wait --wait-timeout 180 db redis web nginx
+          curl --fail http://127.0.0.1:8070/healthz
+          curl --fail http://127.0.0.1:8070/services > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8070/metrics)" = 404
+      - if: failure()
+        run: docker compose logs --tail 200

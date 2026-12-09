@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% block title %}{{ _('فواتير الشركة') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+<div class="workspace-customer">
+{{ page_heading(_('فواتير الشركة'), company.name) }}
+<div class="panel"><table class="table table-sm align-middle">
+    <thead><tr><th>№</th><th>{{ _('الفترة') }}</th><th>{{ _('المبلغ') }}</th><th>{{ _('الحالة') }}</th><th></th></tr></thead>
+    <tbody>{% for inv in company.invoices %}<tr><td>{{ inv.number }}</td><td>{{ inv.period_start.strftime('%m.%Y') }}</td>
+        <td>{{ '{:,.2f}'.format(inv.total).replace(',', ' ') }} ₽</td>
+        <td>{% if inv.is_paid %}<span class="badge office-status-ready">{{ _('مدفوعة') }}</span>{% else %}<span class="badge office-status-pending">{{ _('بانتظار الدفع') }}</span>{% endif %}</td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('account_invoice', invoice_id=inv.id) }}">{{ _('عرض') }}</a></td></tr>
+    {% else %}<tr><td colspan="5">{{ _('لا توجد عناصر') }}</td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+{% endblock %}

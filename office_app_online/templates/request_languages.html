@@ -1,0 +1,8 @@
+{% if request.languages %}
+<dl class="row mb-3">
+    <dt class="col-sm-4">{{ _('لغات المصدر') }}</dt>
+    <dd class="col-sm-8">{{ request.languages.source_codes|language_names }}</dd>
+    <dt class="col-sm-4">{{ _('لغات الهدف') }}</dt>
+    <dd class="col-sm-8">{{ request.languages.target_codes|language_names }}</dd>
+</dl>
+{% endif %}

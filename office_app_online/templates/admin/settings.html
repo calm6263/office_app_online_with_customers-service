@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('بيانات التواصل') }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _('بيانات التواصل') }}</h1><p>{{ _('تظهر في الشريط العلوي وصفحة التواصل والتذييل') }}</p></div></header>
+<form class="panel admin-form" method="post">
+    <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+    {% for key, label, limit in settings %}
+    <div class="admin-field"><label class="form-label" for="s-{{ key }}">{{ _(label) }}</label>
+        <input class="form-control" id="s-{{ key }}" name="{{ key }}" maxlength="{{ limit }}" value="{{ current[key] }}"
+               {% if key == 'phone' %}type="tel" inputmode="tel"{% elif key == 'email' %}type="email"{% endif %}></div>
+    {% endfor %}
+    <div class="admin-actions"><button class="office-cta" type="submit">{{ _('حفظ') }}</button></div>
+</form>
+{% endblock %}

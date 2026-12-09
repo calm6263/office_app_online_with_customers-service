@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('سجل التغييرات') }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _('سجل التغييرات') }}</h1><p>{{ _('من غيّر ماذا ومتى، مع إمكانية التراجع') }}</p></div></header>
+<div class="table-responsive panel"><table class="table table-sm align-middle">
+    <thead><tr><th>{{ _('الوقت') }}</th><th>{{ _('المستخدم') }}</th><th>{{ _('الإجراء') }}</th><th>{{ _('القسم') }}</th><th>{{ _('التغييرات') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for e in page.items %}<tr class="{{ 'text-muted' if e.reverted }}">
+        <td class="text-nowrap">{{ e.created_at.strftime('%d.%m.%Y %H:%M') }}</td><td>{{ e.actor }}</td>
+        <td>{{ _({'create': 'إضافة', 'update': 'تعديل', 'delete': 'حذف', 'undo': 'تراجع'}.get(e.action, e.action)) }}</td>
+        <td>{{ _(admin_sections[e.entity].title) if e.entity in admin_sections else _({'customer_notes': 'سجل التواصل والملاحظات', 'leads': 'المهتمون'}.get(e.entity, 'بيانات التواصل')) }} #{{ e.entity_id }}</td>
+        <td><ul class="audit-changes">{% for k, v in e.changes.items() %}<li><code>{{ k }}</code>: {{ (v[0] if v[0] is not none else '—')|string|truncate(40) }} → {{ (v[1] if v[1] is not none else '—')|string|truncate(40) }}</li>{% endfor %}</ul></td>
+        <td>{% if e.action == 'update' and not e.reverted and e.entity in admin_sections %}
+            <form method="post" action="{{ url_for('admin.audit_undo', entry_id=e.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            <button class="btn btn-sm btn-outline-secondary" type="submit">{{ _('تراجع') }}</button></form>{% endif %}</td>
+    </tr>{% else %}<tr><td colspan="6">{{ _('لا توجد تغييرات بعد') }}</td></tr>{% endfor %}
+    </tbody>
+</table></div>
+{% if page.pages > 1 %}<nav class="pager">{% if page.has_prev %}<a href="{{ url_for('admin.audit_log', page=page.prev_num) }}">‹</a>{% endif %}<span>{{ page.page }} / {{ page.pages }}</span>{% if page.has_next %}<a href="{{ url_for('admin.audit_log', page=page.next_num) }}">›</a>{% endif %}</nav>{% endif %}
+{% endblock %}

@@ -1,34 +1,39 @@
+{% from "office_ui.html" import brand with context %}
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="{{ locale }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>طباعة المعاملة #{{ transaction.id }}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <title>{{ _('طباعة المعاملة #') }}{{ transaction.id }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap' ~ ('.rtl' if locale == 'ar' else '') ~ '.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/manrope/manrope.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/office.css') }}">
     <style>
         body {
-            font-family: Arial, sans-serif;
-            background-color: #fff;
+            background: var(--office-paper);
         }
         .print-container {
-            width: 210mm;
-            margin: 0 auto;
-            padding: 15mm;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            width: min(100%, 210mm);
+            margin: clamp(.5rem, 3vw, 2rem) auto;
+            padding: clamp(1rem, 5vw, 15mm);
+            border: 1px solid var(--office-line);
+            border-radius: .9rem;
+            background: var(--office-surface);
         }
         .header {
-            border-bottom: 2px solid #333;
+            border-bottom: 2px solid var(--office-deep);
             padding-bottom: 10px;
             margin-bottom: 20px;
         }
         .footer {
-            border-top: 1px dashed #ccc;
+            border-top: 1px dashed var(--office-line);
             padding-top: 10px;
             margin-top: 30px;
             text-align: center;
             font-size: 12px;
-            color: #666;
+            color: var(--office-muted);
         }
         .signature {
             margin-top: 50px;
@@ -40,115 +45,115 @@
             body {
                 padding: 0;
                 margin: 0;
+                background: #fff;
             }
             .no-print {
                 display: none;
             }
             .print-container {
-                box-shadow: none;
+                border: 0;
+                border-radius: 0;
+                margin: 0;
                 padding: 0;
                 width: 100%;
             }
         }
     </style>
 </head>
-<body>
+<body class="office-print">
     <div class="print-container">
         <div class="text-center no-print mb-3">
-            <button class="btn btn-primary" onclick="window.print()">
-                <i class="bi bi-printer"></i> طباعة
+            <button class="btn btn-primary" data-print>
+                <i class="bi bi-printer"></i> {{ _('طباعة') }}
             </button>
-            <button class="btn btn-secondary" onclick="window.close()">
-                <i class="bi bi-x-circle"></i> إغلاق
+            <button class="btn btn-outline-secondary" data-close-window>
+                <i class="bi bi-x-circle"></i> {{ _('إغلاق') }}
             </button>
         </div>
         
         <div class="header text-center">
-            <h2>مكتب خدمات ترجمة وتصديق</h2>
-            <h4>معاملة رقم: #{{ transaction.id }}</h4>
-            <p>تاريخ المعاملة: {{ transaction.date }} ⏰ {{ transaction.time }}</p>
+            <div class="office-brand">{{ brand() }}</div>
+            <h1 class="print-title">{{ _('معاملة رقم: #') }}{{ transaction.id }}</h1>
+            <p>{{ _('تاريخ المعاملة:') }} {{ transaction.date }} {{ transaction.time }}</p>
         </div>
         
         <div class="row mb-4">
             <div class="col-md-6">
-                <h5>معلومات العميل</h5>
+                <h5>{{ _('معلومات العميل') }}</h5>
                 <table class="table table-sm">
                     <tr>
-                        <th>👤 الاسم:</th>
+                        <th>{{ _('الاسم:') }}</th>
                         <td>{{ transaction.client_name }}</td>
                     </tr>
                     <tr>
-                        <th>📱 الهاتف:</th>
+                        <th>{{ _('الهاتف:') }}</th>
                         <td>{{ transaction.phone or '--' }}</td>
                     </tr>
                     <tr>
-                        <th>📍 المكان:</th>
-                        <td>{{ transaction.office_location }}</td>
+                        <th>{{ _('المكان:') }}</th>
+                        <td>{{ _(transaction.office_location) }}</td>
                     </tr>
                 </table>
             </div>
             <div class="col-md-6">
-                <h5>تفاصيل المعاملة</h5>
+                <h5>{{ _('تفاصيل المعاملة') }}</h5>
                 <table class="table table-sm">
                     <tr>
-                        <th>👤 المستخدم:</th>
+                        <th>{{ _('المستخدم:') }}</th>
                         <td>{{ transaction.user }}</td>
                     </tr>
                     <tr>
-                        <th>📅 تاريخ الاستلام:</th>
+                        <th>{{ _('تاريخ الاستلام:') }}</th>
                         <td>{{ transaction.receive_date or '--' }}</td>
                     </tr>
                     <tr>
-                        <th>📅 تاريخ التسليم:</th>
+                        <th>{{ _('تاريخ التسليم:') }}</th>
                         <td>{{ transaction.delivery_date or '--' }}</td>
                     </tr>
                     <tr>
-                        <th>🌐 اللغة المصدر:</th>
+                        <th>{{ _('اللغة المصدر:') }}</th>
                         <td>{{ transaction.source_language }}</td>
                     </tr>
                     <tr>
-                        <th>🌐 اللغة الهدف:</th>
+                        <th>{{ _('اللغة الهدف:') }}</th>
                         <td>{{ transaction.target_language }}</td>
                     </tr>
                     <tr>
-                        <th>📊 الحالة:</th>
-                        <td>{{ transaction.status }}</td>
+                        <th>{{ _('الحالة:') }}</th>
+                        <td>{{ _(transaction.status) }}</td>
                     </tr>
                 </table>
             </div>
         </div>
         
         <div class="mb-4">
-            <h5>🛠️ الخدمات المقدمة</h5>
+            <h5>{{ _('الخدمات المقدمة') }}</h5>
             <ul>
                 {% for service in services_list %}
-                <li>{{ service.name }} - السعر: {{ service.price }} روبل</li>
+                <li>{{ _(service.name) }} {{ _('- السعر:') }} {{ service.price }} {{ _('روبل') }}</li>
                 {% endfor %}
             </ul>
-            {% if transaction.university_name %}
-            <p><strong>🏛️ اسم الجامعة:</strong> {{ transaction.university_name }}</p>
-            {% endif %}
-            <p><strong>🔢 العدد:</strong> {{ transaction.quantity }}</p>
+            <p><strong>{{ _('العدد:') }}</strong> {{ transaction.quantity }}</p>
         </div>
         
         <div class="mb-4">
-            <h5>💰 التفاصيل المالية</h5>
+            <h5>{{ _('التفاصيل المالية') }}</h5>
             <table class="table table-bordered">
                 <tr>
-                    <th>الإجمالي (روبل)</th>
-                    <th>حالة الدفع</th>
-                    <th>طريقة الدفع</th>
+                    <th>{{ _('الإجمالي (روبل)') }}</th>
+                    <th>{{ _('حالة الدفع') }}</th>
+                    <th>{{ _('طريقة الدفع') }}</th>
                 </tr>
                 <tr>
                     <td>{{ transaction.total | round(2) }}</td>
-                    <td>{{ transaction.payment_status }}</td>
-                    <td>{{ transaction.payment_method }}</td>
+                    <td>{{ _(transaction.payment_status) }}</td>
+                    <td>{{ _(transaction.payment_method) }}</td>
                 </tr>
                 {% if transaction.payment_status == 'تقسيط' %}
                 <tr>
-                    <th>المدفوع</th>
+                    <th>{{ _('المدفوع') }}</th>
                     <td>{{ transaction.paid_amount | round(2) }}</td>
-                    <th>المتبقي</th>
+                    <th>{{ _('المتبقي') }}</th>
                     <td>{{ transaction.remaining_amount | round(2) }}</td>
                 </tr>
                 {% endif %}
@@ -157,23 +162,24 @@
         
         {% if transaction.notes %}
         <div class="mb-4">
-            <h5>📝 ملاحظات</h5>
+            <h5>{{ _('ملاحظات') }}</h5>
             <p>{{ transaction.notes }}</p>
         </div>
         {% endif %}
         
         <div class="signature">
-            <p>توقيع العميل: _________________</p>
-            <p>توقيع الموظف: _________________</p>
+            <p>{{ _('توقيع العميل: _________________') }}</p>
+            <p>{{ _('توقيع الموظف: _________________') }}</p>
         </div>
         
         <div class="footer">
-            <p>طباعة بتاريخ: {{ datetime.now().strftime('%Y-%m-%d %H:%M') }}</p>
-            <p>شكراً لتعاملكم مع مكتب  глагол</p>
+            <p>{{ _('طباعة بتاريخ:') }} {{ datetime.now().strftime('%Y-%m-%d %H:%M') }}</p>
+            <p>{{ _('شكراً لتعاملكم مع مكتب  глагол') }}</p>
         </div>
     </div>
 
-    <script>
+    <script src="{{ url_for('static', filename='js/ui-actions.js') }}"></script>
+    <script nonce="{{ csp_nonce() }}">
         window.onload = function() {
             window.print();
         }

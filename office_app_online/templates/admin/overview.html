@@ -1,0 +1,102 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('نظرة عامة') }}{% endblock %}
+{% macro money(v) %}{{ '{:,.0f}'.format(v or 0).replace(',', ' ') }} ₽{% endmacro %}
+{% macro trend(key, good_up=True) %}{% set d = deltas[key] %}{% if d is not none %}
+<span class="kpi-delta {{ 'is-good' if (d >= 0) == good_up else 'is-bad' }}"><i class="bi bi-arrow-{{ 'up' if d >= 0 else 'down' }}-right" aria-hidden="true"></i> {{ d }}%</span>{% endif %}{% endmacro %}
+{% block admin_content %}
+<header class="workspace-head">
+    <div>
+        <h1>{{ _('نظرة عامة') }}</h1>
+        <p>{{ start.strftime('%d.%m.%Y') }} — {{ end.strftime('%d.%m.%Y') }} · {{ _('مقارنة بالفترة السابقة') }}</p>
+    </div>
+    <nav class="segmented" aria-label="{{ _('الفترة') }}">
+        {% for code, label in [('7d', '7 أيام'), ('30d', '30 يومًا'), ('month', 'هذا الشهر'), ('year', 'هذه السنة')] %}
+        <a href="{{ url_for('admin.overview', period=code) }}" {% if period == code %}aria-current="page"{% endif %}>{{ _(label) }}</a>
+        {% endfor %}
+    </nav>
+</header>
+
+<div class="kpi-grid">
+    <article class="kpi"><p>{{ _('المحصّل') }}</p><strong>{{ money(k.revenue) }}</strong>{{ trend('revenue') }}</article>
+    <article class="kpi"><p>{{ _('الطلبات') }}</p><strong>{{ k.orders }}</strong>{{ trend('orders') }}</article>
+    <article class="kpi"><p>{{ _('متوسط قيمة الطلب') }}</p><strong>{{ money(k.avg_check) }}</strong>{{ trend('avg_check') }}</article>
+    <article class="kpi"><p>{{ _('نسبة التحويل إلى دفع وتنفيذ') }}</p><strong>{{ k.conversion }}%</strong>{{ trend('conversion') }}</article>
+    <article class="kpi"><p>{{ _('المصاريف') }}</p><strong>{{ money(k.expenses) }}</strong>{{ trend('expenses', False) }}</article>
+    <article class="kpi"><p>{{ _('الصافي') }}</p><strong>{{ money(k.net) }}</strong>{{ trend('net') }}</article>
+    <article class="kpi kpi-warn"><p>{{ _('ديون العملاء') }}</p><strong>{{ money(outstanding) }}</strong></article>
+    <article class="kpi kpi-warn"><p>{{ _('طلبات بلا تحديث منذ 7 أيام') }}</p><strong>{{ stale }}</strong><a href="{{ url_for('admin.orders') }}">{{ _('عرض') }}</a></article>
+</div>
+
+<div class="panel-grid">
+    <section class="panel">
+        <h2>{{ _('المحصّل يوميًا') }}</h2>
+        {% set w = 640 %}{% set h = 180 %}{% set n = series|length %}{% set step = w / n %}{% set bw = [step * 0.6, 24]|min %}
+        <svg class="chart" viewBox="0 0 {{ w }} {{ h + 22 }}" role="img" aria-label="{{ _('المحصّل يوميًا') }}">
+            <line x1="0" y1="{{ h }}" x2="{{ w }}" y2="{{ h }}" class="chart-axis"/>
+            {% for row in series %}{% set bh = (row.revenue / max_revenue * (h - 10)) %}
+            <g class="chart-hit"><title>{{ row.day.strftime('%d.%m') }} · {{ money(row.revenue) }}</title>
+                <rect x="{{ loop.index0 * step }}" y="0" width="{{ step }}" height="{{ h }}" fill="transparent"/>
+                {% if bh > 0 %}<rect class="chart-bar" x="{{ loop.index0 * step + (step - bw) / 2 }}" y="{{ h - bh }}" width="{{ bw }}" height="{{ bh }}" rx="3"/>{% endif %}
+            </g>
+            {% if loop.index0 % 7 == 0 and (n - loop.index0) > 3 or loop.last %}<text x="{{ loop.index0 * step + step / 2 }}" y="{{ h + 16 }}" class="chart-label" text-anchor="middle">{{ row.day.strftime('%d.%m') }}</text>{% endif %}
+            {% endfor %}
+        </svg>
+        <details><summary>{{ _('عرض كجدول') }}</summary>
+            <table class="table table-sm"><tbody>{% for row in series %}<tr><td>{{ row.day.strftime('%d.%m.%Y') }}</td><td>{{ money(row.revenue) }}</td><td>{{ row.orders }}</td></tr>{% endfor %}</tbody></table>
+        </details>
+    </section>
+    <section class="panel">
+        <h2>{{ _('الطلبات يوميًا') }}</h2>
+        <svg class="chart" viewBox="0 0 {{ w }} {{ h + 22 }}" role="img" aria-label="{{ _('الطلبات يوميًا') }}">
+            <line x1="0" y1="{{ h }}" x2="{{ w }}" y2="{{ h }}" class="chart-axis"/>
+            {% set pts = [] %}{% for row in series %}{% set _ = pts.append(((loop.index0 * step + step / 2)|round(1)|string) ~ ',' ~ ((h - row.orders / max_orders * (h - 10))|round(1)|string)) %}{% endfor %}
+            <polyline class="chart-line" points="{{ pts|join(' ') }}"/>
+            {% for row in series %}<g class="chart-hit"><title>{{ row.day.strftime('%d.%m') }} · {{ row.orders }}</title>
+                <circle cx="{{ loop.index0 * step + step / 2 }}" cy="{{ h - row.orders / max_orders * (h - 10) }}" r="{{ 4 if row.orders else 0 }}" class="chart-dot"/></g>{% endfor %}
+        </svg>
+    </section>
+</div>
+
+<div class="panel-grid">
+    <section class="panel">
+        <h2>{{ _('قمع الطلبات') }}</h2>
+        {% set top = (funnel.values()|list + [1])|max %}
+        <ul class="hbars">
+            {% for status in statuses %}{% set c = funnel.get(status, 0) %}
+            <li><span>{{ _(status) }}</span><span class="hbar"><i style="inline-size: {{ (c / top * 100)|round(1) }}%"></i></span><b>{{ c }}</b>
+                {% if stage_times.get(status) %}<small>{{ _('متوسط البقاء') }}: {{ stage_times[status] }} {{ _('ساعة') }}</small>{% endif %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    <section class="panel">
+        <h2>{{ _('أكثر الخدمات طلبًا') }}</h2>
+        {% set topc = (top_services|map(attribute=1)|list + [1])|max %}
+        <ul class="hbars">
+            {% for name, c in top_services %}
+            <li><span>{{ _(name) }}</span><span class="hbar"><i style="inline-size: {{ (c / topc * 100)|round(1) }}%"></i></span><b>{{ c }}</b></li>
+            {% else %}<li>{{ _('لا توجد بيانات للفترة') }}</li>{% endfor %}
+        </ul>
+    </section>
+</div>
+
+<div class="panel-grid">
+    <section class="panel">
+        <h2>{{ _('أداء الموظفين') }}</h2>
+        <table class="table table-sm">
+            <thead><tr><th>{{ _('الموظف') }}</th><th>{{ _('المعاملات') }}</th><th>{{ _('المحصّل') }}</th></tr></thead>
+            <tbody>{% for user, count, paid in staff %}<tr><td>{{ user }}</td><td>{{ count }}</td><td>{{ money(paid) }}</td></tr>
+            {% else %}<tr><td colspan="3">{{ _('لا توجد بيانات للفترة') }}</td></tr>{% endfor %}</tbody>
+        </table>
+    </section>
+    <section class="panel">
+        <h2>{{ _('آخر الأحداث') }}</h2>
+        <ul class="event-feed">
+            {% for e in recent %}
+            <li><a href="{{ url_for('admin.order_trace', order_id=e.request_id) }}">#{{ e.request_id }}</a>
+                {% if e.to_status %}{{ _(e.to_status) }}{% else %}{{ _('رقم تتبع الشحنة') }}{% endif %}
+                <small>{{ e.created_at.strftime('%d.%m %H:%M') }} · {{ _({'staff': 'موظف', 'customer': 'عميل', 'system': 'النظام'}[e.actor_type]) }} {{ e.actor if e.actor_type == 'staff' else '' }}</small></li>
+            {% else %}<li>{{ _('لا توجد أحداث بعد') }}</li>{% endfor %}
+        </ul>
+    </section>
+</div>
+{% endblock %}

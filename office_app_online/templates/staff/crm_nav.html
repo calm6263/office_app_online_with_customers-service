@@ -1,0 +1,5 @@
+<nav class="segmented mb-3" aria-label="{{ _('العملاء') }}">
+    {% for endpoint, label in [('staff.customers', 'العملاء'), ('staff.leads', 'المهتمون'), ('staff.follow_ups', 'المتابعات')] %}
+    <a href="{{ url_for(endpoint) }}" {% if current_endpoint == endpoint %}aria-current="page"{% endif %}>{{ _(label) }}</a>
+    {% endfor %}
+</nav>

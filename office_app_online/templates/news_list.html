@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% block title %}{{ _('الأخبار والمقالات') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+{{ page_heading(_('الأخبار والمقالات')) }}
+<div class="news-list">
+    {% for article in articles %}
+    <a class="news-card" href="{{ url_for('news_article', slug=article.slug) }}">
+        <time datetime="{{ article.published_on.isoformat() }}">{{ article.published_on.strftime('%d.%m.%Y') }}</time>
+        <h2>{{ lf(article, 'title') }}</h2>
+        <p>{{ lf(article, 'body').split('\n\n')[0] }}</p>
+    </a>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+<aside class="auth-aside">
+    <div class="auth-photo">
+        <img src="{{ url_for('static', filename='img/translation-desk.webp') }}" alt="" loading="lazy" width="1200" height="800">
+    </div>
+    <div class="auth-aside-copy">
+        <h2>{{ _('ترجمة المستندات وتصديقها عبر الإنترنت') }}</h2>
+        <p>{{ _('اختر الخدمة وأرسل مستنداتك وتابع طلبك من حسابك.') }}</p>
+        <a class="office-catalog-link" href="{{ url_for('services_catalog') }}"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> {{ _('كل الخدمات') }}</a>
+    </div>
+</aside>

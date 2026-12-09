@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% block title %}{{ _('أسئلة شائعة') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+{{ page_heading(_('أسئلة شائعة')) }}
+<div class="faq-list">
+    {% for item in faq %}
+    <details class="faq-item" {% if loop.first %}open{% endif %}>
+        <summary>{{ lf(item, 'question') }}</summary>
+        <p>{{ lf(item, 'answer') }}</p>
+    </details>
+    {% endfor %}
+</div>
+{% endblock %}

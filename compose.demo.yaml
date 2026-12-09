@@ -1,0 +1,35 @@
+# Local demo / development only: a test mailbox that catches every e-mail the site sends
+# (two-step login codes, order notices). Web UI: http://127.0.0.1:8025 . Never use in production.
+#   docker compose -f compose.yaml -f compose.demo.yaml up -d
+services:
+  mailpit:
+    image: axllent/mailpit:v1.33.1
+    restart: "no"
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:8025:8025"
+    mem_limit: 64m
+
+  # on this laptop nothing starts by itself (after a reboot or when Docker starts for another project):
+  # the stack runs only while it is started by hand. Production keeps compose.yaml's "unless-stopped".
+  db: {restart: "no"}
+  redis: {restart: "no"}
+  backup: {restart: "no"}
+  nginx: {restart: "no"}
+  ollama: {restart: "no"}
+
+  web:
+    restart: "no"
+    environment: &demo-mail
+      OFFICE_SMTP_HOST: mailpit
+      OFFICE_SMTP_PORT: "1025"
+      OFFICE_SMTP_STARTTLS: "0"
+      OFFICE_SMTP_FROM: no-reply@glagol.example
+      # browser preview of the mobile app (expo web build served on :8081)
+      OFFICE_API_DEV_ORIGINS: "http://localhost:8081"
+  worker:
+    restart: "no"
+    environment: *demo-mail

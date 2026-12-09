@@ -1,56 +1,218 @@
 {% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+
+{% block title %}{{ _('طلب خدمة جديدة') }} · {{ _('غلاغول') }}{% endblock %}
 
 {% block content %}
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> طلب خدمة جديدة</h5>
-                </div>
-                <div class="card-body">
-                    {% with messages = get_flashed_messages(with_categories=true) %}
-                        {% if messages %}
-                            {% for category, message in messages %}
-                                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                                    {{ message }}
-                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                                </div>
+{% call page_heading(_('طلب خدمة جديدة'), _('اختر الخدمة وأضف المستندات ليتمكن المكتب من إعداد عرض السعر.')) %}
+    <a class="office-catalog-link" href="{{ url_for('services_catalog') }}"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i> {{ _('كل الخدمات') }}</a>
+{% endcall %}
+
+<div class="request-layout">
+    <form method="post" enctype="multipart/form-data" class="request-form">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            <input type="hidden" name="submission_key" value="{{ submission_key() }}">
+
+        <section class="request-section" id="service" aria-labelledby="service-heading">
+            <h2 id="service-heading">{{ _('الخدمة') }}</h2>
+            <div class="request-fields">
+                <div>
+                    <label class="form-label" for="service_type">{{ _('نوع الخدمة') }}</label>
+                    <select class="form-select" id="service_type" name="service_type" required data-kind-source>
+                        <option value="" {% if not service_type %}selected{% endif %} disabled>{{ _('اختر خدمة') }}</option>
+                        {% for key, (group_title, slugs) in service_groups.items() %}
+                        <optgroup label="{{ _(group_title) }}">
+                            {% for slug in slugs %}
+                            {% set service = public_services[slug] %}
+                            <option value="{{ service.name }}" data-translation="{{ service.translation|tojson }}" {% if service_type == service.name %}selected{% endif %} data-kind="{{ service_kind[service.name] }}">{{ _(service.name) }}</option>
                             {% endfor %}
-                        {% endif %}
-                    {% endwith %}
-                    
-                    <form method="POST" enctype="multipart/form-data">
-                        <div class="mb-3">
-                            <label for="service_type" class="form-label">نوع الخدمة <span class="text-danger">*</span></label>
-                            <select class="form-select" id="service_type" name="service_type" required>
-                                <option value="" selected disabled>اختر خدمة</option>
-                                {% for service in services %}
-                                    <option value="{{ service.name }}">{{ service.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="description" class="form-label">تفاصيل الطلب</label>
-                            <textarea class="form-control" id="description" name="description" rows="3"></textarea>
-                        </div>
-                        
-                        <div class="mb-3">
-                            <label for="document_files" class="form-label">رفع المستندات (اختياري)</label>
-                            <input class="form-control" type="file" id="document_files" name="document_files" multiple>
-                            <div class="form-text">يمكنك رفع عدة ملفات (صور، PDF، Word)</div>
-                        </div>
-                        
-                        <div class="d-grid">
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-send"></i> تقديم الطلب
-                            </button>
-                        </div>
-                    </form>
+                        </optgroup>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="city">{{ _('مدينة الطلب') }}</label>
+                    <select class="form-select" name="city" id="city" required>
+                        {% for slug, label in cities.items() %}
+                        <option value="{{ slug }}" {% if slug == selected_city %}selected{% endif %}>{{ _(label) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% set initial_variants = service_variants.get(service_type, {}) %}
+                <div class="request-field-wide" id="service-variant-field" {% if not initial_variants %}hidden{% endif %}>
+                    <label class="form-label" for="variant">{{ _('نوع المستند أو الترجمة') }}</label>
+                    <select class="form-select" id="variant" name="variant">
+                        <option value="">{{ _('اختر نوعًا عند الحاجة') }}</option>
+                        {% for code, label in initial_variants.items() %}
+                        <option value="{{ code }}" {% if request.form.get('variant') == code %}selected{% endif %}>{{ _(label) }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
             </div>
+            <div id="translation-languages" class="request-languages" {% if not show_languages %}hidden{% endif %}>
+                <p id="language-help">{{ _('اختر لغة واحدة على الأقل في كل مجموعة. يمكنك اختيار عدة لغات.') }}</p>
+                <div class="request-language-groups">
+                    {% for field, label in [('source_codes', 'لغات المصدر'), ('target_codes', 'لغات الهدف')] %}
+                    <fieldset aria-describedby="language-help">
+                        <legend>{{ _(label) }}</legend>
+                        <div class="request-language-options">
+                            {% for code, name in languages.items() %}
+                            <label class="request-choice" for="{{ field }}-{{ code }}">
+                                <input class="form-check-input" type="checkbox" id="{{ field }}-{{ code }}"
+                                       name="{{ field }}" value="{{ code }}" {% if code in selected[field] %}checked{% endif %}>
+                                <span>{{ _(name) }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section class="request-section" id="documents" aria-labelledby="documents-heading">
+            <h2 id="documents-heading">{{ _('المستندات والتفاصيل') }}</h2>
+            <div class="request-fields">
+                <div class="request-field-wide">
+                    <label class="form-label" for="description">{{ _('تفاصيل الطلب') }}</label>
+                    <textarea class="form-control" id="description" name="description" rows="3">{{ request.form.get('description', '') }}</textarea>
+                </div>
+                <div class="request-field-wide">
+                    {% with prefix='' %}{% include "order_options.html" %}{% endwith %}
+                </div>
+                <div class="request-field-wide request-upload">
+                    <label class="form-label" for="document_files">{{ _('رفع المستندات (اختياري)') }}</label>
+                    <input class="form-control" type="file" id="document_files" name="document_files"
+                           aria-describedby="upload-help" multiple>
+                    <div id="upload-help" class="form-text">{{ _('يمكنك رفع عدة ملفات (صور، PDF، Word)') }}</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="request-section" id="contact" aria-labelledby="contact-heading">
+            <h2 id="contact-heading">{{ _('بيانات التواصل') }}</h2>
+            <div class="request-fields">
+                {% if guest %}
+                {% for field, label, kind, limit, autocomplete in [
+                    ('name', 'الاسم الكامل', 'text', 100, 'name'),
+                    ('email', 'البريد الإلكتروني', 'email', 100, 'email'),
+                    ('phone', 'رقم الهاتف', 'tel', 20, 'tel')
+                ] %}
+                <div {% if field == 'name' %}class="request-field-wide"{% endif %}>
+                    <label class="form-label" for="{{ field }}">{{ _(label) }}</label>
+                    <input class="form-control" id="{{ field }}" name="{{ field }}" type="{{ kind }}" maxlength="{{ limit }}"
+                           autocomplete="{{ autocomplete }}" value="{{ request.form.get(field, '') }}" required>
+                </div>
+                {% endfor %}
+                {% endif %}
+                <div>
+                    <label class="form-label" for="contact_method">{{ _('طريقة التواصل') }}</label>
+                    <select class="form-select" id="contact_method" name="contact_method">
+                        {% for code, label in contact_methods.items() %}
+                        <option value="{{ code }}" {% if request.form.get('contact_method') == code %}selected{% endif %}>{{ _(label) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="contact_time">{{ _('وقت التواصل المفضّل') }}</label>
+                    <input class="form-control" id="contact_time" name="contact_time" maxlength="80"
+                           value="{{ request.form.get('contact_time', '') }}">
+                </div>
+            </div>
+        </section>
+
+        <section class="request-section" id="fulfilment" aria-labelledby="delivery-heading">
+            <fieldset id="delivery">
+                <legend id="delivery-heading">{{ _('طريقة الاستلام') }}</legend>
+                <div class="request-delivery-options">
+                    {% for value, label in delivery_options.items() %}
+                    <label class="request-choice" for="delivery-{{ value }}">
+                        <input class="form-check-input" id="delivery-{{ value }}" type="radio" name="delivery" value="{{ value }}"
+                               {% if request.form.get('delivery', 'pickup') == value %}checked{% endif %}>
+                        <span>{{ _(label) }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <div class="request-address">
+                <label class="form-label" for="payment_preference">{{ _('طريقة الدفع المفضّلة') }}</label>
+                <select class="form-select" id="payment_preference" name="payment_preference">
+                    {% for code, label in payment_preferences.items() %}
+                    <option value="{{ code }}" {% if request.form.get('payment_preference', 'online') == code %}selected{% endif %}>{{ _(label) }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="request-address" id="delivery-address-field">
+                <label class="form-label" for="delivery_address">{{ _('عنوان التسليم') }}</label>
+                <input class="form-control" id="delivery_address" name="delivery_address"
+                       maxlength="400" autocomplete="street-address" value="{{ request.form.get('delivery_address', '') }}">
+            </div>
+        </section>
+
+        <div class="form-check request-consent">
+            <input class="form-check-input" type="checkbox" id="consent" name="consent" required>
+            <label class="form-check-label" for="consent">
+                {{ _('أوافق على معالجة بياناتي الشخصية وفق') }} <a href="{{ url_for('privacy_policy') }}" target="_blank" rel="noopener">{{ _('سياسة الخصوصية') }}</a>
+            </label>
         </div>
-    </div>
+        <div class="request-submit">
+            <button class="btn btn-primary" type="submit">{{ _('تقديم الطلب') }}</button>
+        </div>
+    </form>
+
+    <aside class="request-guide" aria-labelledby="request-guide-title">
+        <h2 id="request-guide-title">{{ _('أقسام الطلب') }}</h2>
+        <nav aria-labelledby="request-guide-title">
+            <a href="#service">{{ _('الخدمة') }}</a>
+            <a href="#documents">{{ _('المستندات والتفاصيل') }}</a>
+            <a href="#contact">{{ _('بيانات التواصل') }}</a>
+            <a href="#fulfilment">{{ _('طريقة الاستلام') }}</a>
+        </nav>
+        <p>{{ _('يراجع المكتب طلبك ويعرض السعر قبل بدء التنفيذ.') }}</p>
+    </aside>
 </div>
+<script nonce="{{ csp_nonce() }}">
+    const servicePicker = document.getElementById('service_type');
+    const languageFields = document.getElementById('translation-languages');
+    function updateLanguageFields() {
+        const requiresTranslation = servicePicker.selectedOptions[0]?.dataset.translation === 'true';
+        languageFields.hidden = !requiresTranslation;
+        languageFields.querySelectorAll('input').forEach(input => {
+            input.disabled = !requiresTranslation;
+        });
+    }
+    const variants = {
+        {% for service_name, options in service_variants.items() %}
+        {{ service_name|tojson }}: {
+            {% for code, label in options.items() %}
+            {{ code|tojson }}: {{ _(label)|tojson }},
+            {% endfor %}
+        },
+        {% endfor %}
+    };
+    const variantField = document.getElementById('service-variant-field');
+    const variantPicker = document.getElementById('variant');
+    function updateServiceVariants() {
+        const choices = Object.entries(variants[servicePicker.value] ?? {});
+        variantPicker.length = 1;
+        for (const [code, label] of choices) {
+            variantPicker.add(new Option(label, code));
+        }
+        variantField.hidden = !choices.length;
+    }
+    servicePicker.addEventListener('change', updateServiceVariants);
+    servicePicker.addEventListener('change', updateLanguageFields);
+    updateLanguageFields();
+    const deliveryPicker = document.getElementById('delivery');
+    const addressField = document.getElementById('delivery-address-field');
+    const addressInput = document.getElementById('delivery_address');
+    function updateDeliveryAddress() {
+        const needsAddress = ['courier', 'mail'].includes(deliveryPicker.querySelector('input:checked')?.value);
+        addressField.hidden = !needsAddress;
+        addressInput.required = needsAddress;
+        addressInput.disabled = !needsAddress;
+    }
+    deliveryPicker.addEventListener('change', updateDeliveryAddress);
+    updateDeliveryAddress();
+</script>
 {% endblock %}

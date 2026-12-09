@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _('الرموز الاحتياطية') }} · {{ _('غلاغول') }}{% endblock %}
+
+{% block content %}
+<div class="office-auth">
+    <section class="auth-panel auth-panel-wide" aria-labelledby="auth-title">
+        <h1 id="auth-title">{{ _('الرموز الاحتياطية') }}</h1>
+        {% if first_time %}<p class="auth-lead mfa-ok"><i class="bi bi-shield-check" aria-hidden="true"></i> {{ _('المصادقة الثنائية مفعّلة') }}</p>{% endif %}
+        <p class="auth-lead">{{ _('احفظ هذه الرموز في مكان آمن. كل رمز يعمل مرة واحدة إذا فقدت هاتفك. لن نعرضها مجددًا.') }}</p>
+        <ul class="mfa-codes" dir="ltr">
+            {% for code in codes %}<li><code>{{ code }}</code></li>{% endfor %}
+        </ul>
+        <button type="button" class="btn btn-outline-secondary" data-print>{{ _('طباعة') }}</button>
+        <a class="auth-submit mt-3 d-block text-center" href="{{ url_for('security.overview') }}">{{ _('حفظتُ الرموز') }}</a>
+    </section>
+</div>
+{% endblock %}

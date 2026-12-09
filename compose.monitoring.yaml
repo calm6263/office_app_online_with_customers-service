@@ -1,0 +1,104 @@
+# Monitoring for Glagol — run together with the main stack:
+#   docker compose -f compose.yaml -f compose.monitoring.yaml up -d --wait
+# Grafana http://127.0.0.1:3006 · Prometheus http://127.0.0.1:9096 · Alertmanager http://127.0.0.1:9094 · GlitchTip http://127.0.0.1:8098
+
+services:
+  web:
+    environment:
+      OFFICE_SENTRY_DSN: ${OFFICE_SENTRY_DSN:-}
+  worker:
+    environment:
+      OFFICE_SENTRY_DSN: ${OFFICE_SENTRY_DSN:-}
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./docker/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports: ["127.0.0.1:9096:9090"]
+    restart: unless-stopped
+    mem_limit: 384m
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes: ["./docker/monitoring/blackbox.yml:/etc/blackbox/blackbox.yml:ro"]
+    restart: unless-stopped
+    mem_limit: 64m
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    volumes: ["./docker/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    ports: ["127.0.0.1:9094:9093"]
+    restart: unless-stopped
+    mem_limit: 64m
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./docker/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    ports: ["127.0.0.1:3006:3000"]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  glitchtip-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:?Set GLITCHTIP_DB_PASSWORD in .env}
+    volumes: [glitchtip_db:/var/lib/postgresql/data]
+    networks: [glitchtip]
+    restart: unless-stopped
+    mem_limit: 256m
+
+  glitchtip-redis:
+    image: redis:7.4.9-alpine
+    networks: [glitchtip]
+    restart: unless-stopped
+    mem_limit: 64m
+
+  glitchtip:
+    image: glitchtip/glitchtip:6.1.6
+    environment: &glitchtip_env
+      DATABASE_URL: postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-db:5432/glitchtip
+      REDIS_URL: redis://glitchtip-redis:6379/0
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:?Set GLITCHTIP_SECRET_KEY in .env}
+      GLITCHTIP_DOMAIN: http://127.0.0.1:8098
+      ENABLE_USER_REGISTRATION: "false"
+      DEFAULT_FROM_EMAIL: monitoring@glagol.example.com
+    command: ["sh", "-c", "./bin/run-migrate.sh && ./bin/start.sh"]
+    depends_on: [glitchtip-db, glitchtip-redis]
+    ports: ["127.0.0.1:8098:8000"]
+    networks: [glitchtip, default]
+    restart: unless-stopped
+    mem_limit: 512m
+
+  glitchtip-worker:
+    image: glitchtip/glitchtip:6.1.6
+    command: ./bin/run-celery-with-beat.sh
+    environment: *glitchtip_env
+    depends_on: [glitchtip-db, glitchtip-redis]
+    networks: [glitchtip]
+    restart: unless-stopped
+    mem_limit: 384m
+
+volumes:
+  prometheus_data:
+  grafana_data:
+  glitchtip_db:
+
+networks:
+  glitchtip:
+    internal: true

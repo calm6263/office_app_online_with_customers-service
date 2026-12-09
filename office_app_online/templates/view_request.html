@@ -1,72 +1,204 @@
 {% extends "base.html" %}
+{% from "office_ui.html" import page_heading, order_status with context %}
+
+{% block title %}{{ _('تفاصيل الطلب') }} #{{ request.id }} · {{ _('غلاغول') }}{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0">تفاصيل الطلب #{{ request.id }}</h5>
-            </div>
-            <div class="card-body">
+<div class="request-detail">
+    {% call page_heading(_('تفاصيل الطلب'), _(request.service_type), '#' ~ request.id) %}
+        <a href="{{ url_for('employee_requests' if session.get('user') else 'customer_dashboard') }}"
+           class="btn btn-outline-secondary">{{ _('رجوع') }}</a>
+    {% endcall %}
+    <div class="card">
+        <div class="card-body">
+
                 <div class="mb-4">
-                    <h6>معلومات العميل</h6>
+                    <h6>{{ _('معلومات العميل') }}</h6>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <p><strong>الاسم:</strong> {{ request.customer.name }}</p>
+                            <p><strong>{{ _('الاسم:') }}</strong> {{ request.workflow.contact_name if request.workflow else request.customer.name }}{% if session.get('user') %} · <a href="{{ url_for('staff.customer_card', customer_id=request.customer_id) }}">{{ _('بطاقة العميل') }}</a>{% endif %}</p>
                         </div>
                         <div class="col-md-6">
-                            <p><strong>الهاتف:</strong> {{ request.customer.phone }}</p>
+                            <p><strong>{{ _('الهاتف:') }}</strong> {{ request.workflow.contact_phone if request.workflow else request.customer.phone }}</p>
                         </div>
                         {% if request.customer.email %}
                         <div class="col-md-12">
-                            <p><strong>البريد الإلكتروني:</strong> {{ request.customer.email }}</p>
+                            <p><strong>{{ _('البريد الإلكتروني:') }}</strong> {{ request.workflow.contact_email if request.workflow else request.customer.email }}</p>
                         </div>
                         {% endif %}
                     </div>
                 </div>
                 
                 <div class="mb-4">
-                    <h6>معلومات الطلب</h6>
+                    <h6>{{ _('معلومات الطلب') }}</h6>
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <p><strong>نوع الخدمة:</strong> {{ request.service_type }}</p>
+                            <p><strong>{{ _('نوع الخدمة:') }}</strong> {{ _(request.service_type) }}</p>
                         </div>
                         <div class="col-md-6">
-                            <p><strong>حالة الطلب:</strong> 
-                                <span class="badge 
-                                    {% if request.status == 'جديد' %}bg-primary
-                                    {% elif request.status == 'قيد المعالجة' %}bg-warning
-                                    {% elif request.status == 'مكتمل' %}bg-success
-                                    {% else %}bg-danger{% endif %}">
-                                    {{ request.status }}
-                                </span>
+                            <p><strong>{{ _('حالة الطلب:') }}</strong> 
+                                {{ order_status(request.status) }}
                             </p>
                         </div>
                         <div class="col-md-6">
-                            <p><strong>تاريخ الطلب:</strong> {{ request.request_date.strftime('%Y-%m-%d %H:%M') }}</p>
+                            <p><strong>{{ _('تاريخ الطلب:') }}</strong> {{ request.request_date.strftime('%Y-%m-%d %H:%M') }}</p>
                         </div>
                     </div>
                     
+                    {% if request.location %}
+                    <p><strong>{{ _('مدينة الطلب') }}</strong> {{ _(cities.get(request.location.city, request.location.city)) }}</p>
+                    {% endif %}
+                    {% include "request_languages.html" %}
+
                     <div class="mb-3">
-                        <p><strong>تفاصيل الطلب:</strong></p>
+                        <p><strong>{{ _('تفاصيل الطلب:') }}</strong></p>
                         <p>{{ request.description }}</p>
                     </div>
                     
+                    {% if request.details %}
+                    {% if request.details.variant %}
+                    <p><strong>{{ _('نوع المستند أو الترجمة') }}</strong> {{ _(service_variants.get(request.service_type, {}).get(request.details.variant, request.details.variant)) }}</p>
+                    {% endif %}
+                    <p><strong>{{ _('طريقة التواصل') }}</strong> {{ _(contact_methods.get(request.details.contact_method, request.details.contact_method)) }}</p>
+                    {% if request.options %}{% set o = request.options %}
+                    <div class="order-options-view">
+                        <h3 class="h6">{{ _('تفاصيل التنفيذ') }}</h3>
+                        {% if o.attach_to %}<p><strong>{{ _('ترفق الترجمة') }}</strong> {{ _(attach_to_options[o.attach_to]) }}</p>{% endif %}
+                        {% if o.readiness %}<p><strong>{{ _('موعد الجاهزية') }}</strong> {{ _(readiness_terms[o.readiness]) }}</p>{% endif %}
+                        {% if o.recertify_of %}<p><strong>{{ _('إعادة تصديق ترجمة سابقة: رقم الطلب') }}</strong> <bdi>{{ o.recertify_of }}</bdi></p>{% endif %}
+                        {% if o.destination_country %}<p><strong>{{ _('بلد استخدام الوثيقة') }}</strong> {{ o.destination_country }}</p>{% endif %}
+                        <p><strong>{{ _('عدد المستندات') }}</strong> {{ o.document_count }}</p>
+                        {% if o.trial_requested %}<p><strong>{{ _('ترجمة تجريبية مطلوبة') }}</strong> {{ _('نعم') }}</p>{% endif %}
+                        {% if o.files_link %}<p><strong>{{ _('رابط الملفات') }}</strong> <a href="{{ o.files_link }}" rel="noopener noreferrer nofollow" target="_blank"><bdi>{{ o.files_link|truncate(60) }}</bdi></a></p>{% endif %}
+                    </div>
+                    {% endif %}
+                    {% if request.payment_preference %}
+                    <p><strong>{{ _('طريقة الدفع المفضّلة') }}</strong> {{ _(payment_preferences.get(request.payment_preference.preference, request.payment_preference.preference)) }}</p>
+                    {% endif %}
+                    {% if request.details.contact_time %}
+                    <p><strong>{{ _('وقت التواصل المفضّل') }}</strong> {{ request.details.contact_time }}</p>
+                    {% endif %}
+                    {% if request.details.tracking_number %}
+                    <p><strong>{{ _('رقم تتبع الشحنة') }}</strong> <bdi>{{ request.details.tracking_number }}</bdi></p>
+                    {% endif %}
+                    {% if request.details.result_path and request.status in [stage_ready, stage_shipped, stage_complete] %}
+                    <p><a class="btn btn-primary" href="{{ url_for('order_result', request_id=request.id) }}">{{ _('تنزيل الترجمة النهائية') }}</a></p>
+                    {% endif %}
+                    {% endif %}
+                    {% if request.workflow %}
+                    <p><strong>{{ _('طريقة الاستلام') }}</strong> {{ _(delivery_options[request.workflow.delivery]) }}</p>
+                    {% if request.workflow.delivery_address %}
+                    <p><strong>{{ _('عنوان التسليم') }}</strong> {{ request.workflow.delivery_address }}</p>
+                    {% endif %}
+                    {% if active_customer_id == request.customer_id and request.status == stage_quote and request.transaction %}
+                    <form class="mb-3" method="post" action="{{ url_for('accept_quote', request_id=request.id) }}">
+                        <p>{{ _('عرض السعر') }}: {{ '%.2f'|format(request.transaction.total) }} {{ _('روبل') }}</p>
+                        <input type="hidden" name="seen_total" value="{{ request.transaction.total }}">
+                        <p>{{ _('توقيت الدفع') }}: {{ _('بعد إنجاز العمل وقبل التسليم') if request.details and request.details.payment_after_work else _('قبل بدء العمل') }}</p>
+                        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                        <div class="quote-actions">
+                            <button class="btn btn-primary">{{ _('قبول عرض السعر') }}</button>
+                            <button class="btn btn-outline-danger" formaction="{{ url_for('reject_quote', request_id=request.id) }}"
+                                    data-confirm="{{ _('رفض العرض وإلغاء الطلب؟') }}">{{ _('رفض العرض') }}</button>
+                        </div>
+                    </form>
+                    <form class="mb-3 quote-change" method="post" action="{{ url_for('request_quote_change', request_id=request.id) }}">
+                        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                        <label class="form-label" for="change-comment">{{ _('تريد تعديل العرض؟ اكتب ما الذي يجب تغييره') }}</label>
+                        <textarea class="form-control" id="change-comment" name="comment" rows="2" minlength="3" maxlength="500" required></textarea>
+                        <button class="btn btn-outline-primary mt-2">{{ _('طلب تعديل العرض') }}</button>
+                    </form>
+                    {% endif %}
+                    {% if session.get('user') and request.status == stage_change and request.transaction %}
+                    {% set last_note = (request.events|selectattr('to_status', 'equalto', stage_change)|list|last) %}
+                    <form class="mb-3 quote-change" method="post" action="{{ url_for('revise_quote', request_id=request.id) }}">
+                        <p><strong>{{ _('طلب العميل تعديل العرض') }}:</strong> {{ last_note.note if last_note else '' }}</p>
+                        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                        <label class="form-label" for="revised-total">{{ _('السعر المعدّل (روبل)') }}</label>
+                        <input class="form-control" id="revised-total" name="total" type="number" step="0.01" min="1" value="{{ request.transaction.total }}" required>
+                        <button class="btn btn-primary mt-2">{{ _('إرسال العرض المعدّل') }}</button>
+                    </form>
+                    {% endif %}
+                    {% if active_customer_id == request.customer_id and request.transaction and request.transaction.remaining_amount
+                          and request.status in [stage_payment, stage_ready, stage_production] %}
+                    {% set qr = payment_qr_svg(request) %}
+                    {% if qr %}
+                    <section class="bank-payment" aria-labelledby="bank-title">
+                        <div>
+                            <h3 id="bank-title" class="h6">{{ _('الدفع بالتحويل البنكي أو رمز QR') }}</h3>
+                            <p>{{ _('امسح الرمز في تطبيق البنك: المبلغ ورقم الطلب مملوءان تلقائيًا.') }}</p>
+                            <dl>
+                                <dt>{{ _('المبلغ') }}</dt><dd>{{ '%.2f'|format(request.transaction.remaining_amount) }} ₽</dd>
+                                <dt>{{ _('المستفيد') }}</dt><dd>{{ site_settings().payee }}</dd>
+                                <dt>INN / KPP</dt><dd><bdi>{{ site_settings().inn }} / {{ site_settings().kpp }}</bdi></dd>
+                                <dt>{{ _('البنك') }}</dt><dd>{{ site_settings().bank }}, BIC <bdi>{{ site_settings().bic }}</bdi></dd>
+                                <dt>{{ _('الحساب') }}</dt><dd><bdi>{{ site_settings().account }}</bdi></dd>
+                                <dt>{{ _('غرض الدفع') }}</dt><dd>Оплата заявки № {{ request.id }}</dd>
+                            </dl>
+                        </div>
+                        <div class="bank-qr" role="img" aria-label="{{ _('رمز QR للدفع') }}">{{ qr|safe }}</div>
+                    </section>
+                    {% endif %}
+                    {% endif %}
+                    {% if request.quote_versions %}
+                    <details class="mb-3"><summary>{{ _('نسخ عرض السعر') }} ({{ request.quote_versions|length }})</summary>
+                        <ul>{% for q in request.quote_versions %}<li>{{ '%.2f'|format(q.total) }} {{ _('روبل') }} · {{ q.created_at.strftime('%d.%m.%Y %H:%M') }}{% if q.accepted %} · <strong>{{ _('مقبول') }}</strong>{% endif %}</li>{% endfor %}</ul>
+                    </details>
+                    {% endif %}
+                    {% if session.get('user') and request.status in [stage_production, stage_ready, stage_shipped] %}
+                    <form class="mb-3" method="post" enctype="multipart/form-data" action="{{ url_for('advance_order', request_id=request.id) }}">
+                        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                        {% if request.status == stage_production and request.workflow.delivery == 'digital' %}
+                        <div class="mb-3">
+                            <label for="result_file" class="form-label">{{ _('ملف الترجمة النهائي') }}</label>
+                            <input class="form-control" id="result_file" name="result_file" type="file" required>
+                        </div>
+                        {% elif request.status == stage_ready and request.workflow.delivery in ['courier', 'mail'] %}
+                        <div class="mb-3">
+                            <label for="tracking_number" class="form-label">{{ _('رقم تتبع الشحنة') }}</label>
+                            <input class="form-control" id="tracking_number" name="tracking_number" maxlength="80" required>
+                        </div>
+                        {% endif %}
+                        <button class="btn btn-primary">
+                            {% if request.status == stage_production %}{{ _('تحديد الطلب جاهزًا للتسليم') }}
+                            {% elif request.status == stage_ready and request.workflow.delivery in ['courier', 'mail'] %}{{ _('تأكيد الشحن') }}
+                            {% else %}{{ _('تأكيد التسليم') }}{% endif %}
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% endif %}
+
                     {% if request.transaction %}
                     <div class="alert alert-info">
-                        <p><strong>المعاملة المرتبطة:</strong> 
-                            <a href="{{ url_for('review_transactions') }}#{{ request.transaction.id }}" target="_blank">
-                                معاملة #{{ request.transaction.id }}
+                        <p><strong>{{ _('المعاملة المرتبطة:') }}</strong> 
+                            {% if session.get('user') %}
+                            <a href="{{ url_for('review_transactions') }}#{{ request.transaction.id }}">
+                                #{{ request.transaction.id }}
                             </a>
+                            {% else %}
+                            #{{ request.transaction.id }}
+                            {% endif %}
                         </p>
-                        <p><strong>المبلغ المستحق:</strong> {{ request.transaction.remaining_amount }} روبل</p>
-                        <p><strong>تاريخ التسليم المتوقع:</strong> {{ request.transaction.delivery_date or 'لم يتم تحديده' }}</p>
+                        <p><strong>{{ _('المبلغ المستحق:') }}</strong> {{ request.transaction.remaining_amount }} {{ _('روبل') }}</p>
+                        <p><strong>{{ _('حالة الدفع') }}</strong> {{ _(request.transaction.payment_status) }}</p>
+                        {% if checkout_token %}
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <form method="post" action="{{ url_for('payments.start_payment', request_id=request.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                                <input type="hidden" name="csrf_token" value="{{ checkout_token }}">
+                                <button class="btn btn-primary" type="submit">{{ _('الدفع عبر ЮKassa') }}</button>
+                            </form>
+                            <a class="btn btn-outline-primary" href="{{ url_for('payments.payment_return', request_id=request.id) }}">
+                                {{ _('تحقق من حالة الدفع') }}
+                            </a>
+                        </div>
+                        {% endif %}
+                        <p><strong>{{ _('تاريخ التسليم المتوقع:') }}</strong> {{ request.transaction.delivery_date or _('لم يتم تحديده') }}</p>
                     </div>
                     {% endif %}
                 </div>
                 
                 <div class="mb-4">
-                    <h6>المستندات المرفقة</h6>
+                    <h6>{{ _('المستندات المرفقة') }}</h6>
                     {% if request.files %}
                     <div class="row">
                         {% for file in request.files %}
@@ -74,13 +206,13 @@
                             <div class="card">
                                 <div class="card-body text-center">
                                     {% if file.file_type == 'image' %}
-                                    <img src="{{ url_for('static', filename=file.file_path) }}" class="img-fluid" alt="صورة مرفقة">
+                                    <img src="{{ url_for('request_attachment', file_id=file.id) }}" class="img-fluid" alt="{{ _('صورة مرفقة') }}">
                                     {% else %}
                                     <i class="bi bi-file-earmark-text display-4"></i>
                                     <p class="mt-2">{{ file.file_path.split('/')[-1] }}</p>
                                     {% endif %}
-                                    <a href="{{ url_for('static', filename=file.file_path) }}" target="_blank" class="btn btn-sm btn-info mt-2">
-                                        <i class="bi bi-download"></i> تحميل
+                                    <a href="{{ url_for('request_attachment', file_id=file.id) }}" target="_blank" class="btn btn-sm btn-outline-primary mt-2">
+                                        <i class="bi bi-download"></i> {{ _('تحميل') }}
                                     </a>
                                 </div>
                             </div>
@@ -89,26 +221,71 @@
                     </div>
                     {% else %}
                     <div class="alert alert-info">
-                        لا توجد مستندات مرفقة
+                        {{ _('لا توجد مستندات مرفقة') }}
                     </div>
                     {% endif %}
                 </div>
                 
-                {% if 'user' in session %}
-                <div class="d-flex justify-content-end">
-                    <a href="{{ url_for('employee_requests') }}" class="btn btn-secondary">
-                        <i class="bi bi-arrow-left"></i> رجوع
-                    </a>
-                </div>
-                {% else %}
-                <div class="d-flex justify-content-end">
-                    <a href="{{ url_for('customer_dashboard') }}" class="btn btn-secondary">
-                        <i class="bi bi-arrow-left"></i> رجوع
-                    </a>
-                </div>
-                {% endif %}
-            </div>
         </div>
     </div>
 </div>
+
+<section class="request-detail order-track {{ 'workspace-staff' if session.get('user') else 'workspace-customer' }}" aria-labelledby="track-title">
+    <h2 id="track-title" class="h5">{{ _('تتبع الطلب') }}</h2>
+    {% set path = [stage_review, stage_quote, stage_payment, stage_production, stage_ready, stage_shipped, stage_complete] %}
+    {% set current = path.index(request.status) if request.status in path else -1 %}
+    <ol class="track-steps">
+        {% for step in path %}
+        {% if not (step == stage_shipped and request.workflow and request.workflow.delivery in ['pickup', 'digital']) %}
+        <li class="{{ 'is-done' if loop.index0 < current else ('is-current' if loop.index0 == current else '') }}">
+            <span class="track-dot" aria-hidden="true"></span><span>{{ _(step) }}</span>
+            {% set ev = request.events|selectattr('to_status', 'equalto', step)|list|last %}
+            {% if ev %}<small>{{ ev.created_at.strftime('%d.%m %H:%M') }}</small>{% endif %}
+        </li>
+        {% endif %}
+        {% endfor %}
+    </ol>
+    {% if request.status == stage_production %}
+    {% set codes = work_stages|list %}{% set at = codes.index(request.work_stage.stage) if request.work_stage else -1 %}
+    <ol class="work-stages" aria-label="{{ _('مراحل العمل') }}">
+        {% for code in codes %}<li class="{{ 'is-done' if loop.index0 < at else ('is-current' if loop.index0 == at else '') }}">{{ _(work_stages[code]) }}</li>{% endfor %}
+    </ol>
+    {% if session.get('user') %}
+    <form class="filter-row" method="post" action="{{ url_for('set_work_stage', request_id=request.id) }}">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <select class="form-select form-select-sm" name="stage" aria-label="{{ _('مراحل العمل') }}">
+            {% for code, label in work_stages.items() %}<option value="{{ code }}" {% if request.work_stage and request.work_stage.stage == code %}selected{% endif %}>{{ _(label) }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-primary">{{ _('تحديث المرحلة') }}</button>
+    </form>
+    {% endif %}
+    {% endif %}
+    {% if request.details and request.details.tracking_number %}
+    <p class="track-number"><i class="bi bi-truck" aria-hidden="true"></i> {{ _('رقم تتبع الشحنة') }}: <bdi>{{ request.details.tracking_number }}</bdi></p>
+    {% endif %}
+    {% if session.get('user') %}
+    <details class="track-history"><summary>{{ _('سجل الطلب الكامل') }}</summary>
+        <ol class="timeline">{% for e in request.events %}
+            <li class="timeline-item actor-{{ e.actor_type }}"><time>{{ e.created_at.strftime('%d.%m.%Y %H:%M') }}</time>
+                <strong>{% if e.to_status %}{% if e.from_status %}{{ _(e.from_status) }} → {% endif %}{{ _(e.to_status) }}{% elif e.note.startswith('stage:') %}{{ _(work_stages.get(e.note[6:], e.note)) }}{% else %}{{ _('رقم تتبع الشحنة') }}{% endif %}</strong>
+                <span>{{ _({'staff': 'موظف', 'customer': 'عميل', 'system': 'النظام'}[e.actor_type]) }}{% if e.actor_type == 'staff' %}: {{ e.actor }}{% endif %}</span></li>
+        {% endfor %}</ol>
+    </details>
+    {% if staff_role in ['manager', 'admin'] %}
+    <form class="assign-form" method="post" action="{{ url_for('staff.assign', order_id=request.id) }}">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <label class="form-label" for="assignee">{{ _('المترجم المسؤول') }}</label>
+        <select class="form-select" id="assignee" name="user_id">
+            <option value="">—</option>
+            {% for u in assignable_staff() %}<option value="{{ u.id }}" {% if request.assignment and request.assignment.user_id == u.id %}selected{% endif %}>{{ u.username }}</option>{% endfor %}
+        </select>
+        <label class="form-label" for="due_on">{{ _('موعد التسليم') }}</label>
+        <input class="form-control" type="date" id="due_on" name="due_on" value="{{ request.assignment.due_on.isoformat() if request.assignment and request.assignment.due_on else '' }}">
+        <button class="btn btn-primary" type="submit">{{ _('حفظ') }}</button>
+    </form>
+    {% elif request.assignment and request.assignment.user %}
+    <p>{{ _('المترجم المسؤول') }}: {{ request.assignment.user.username }}{% if request.assignment.due_on %} · {{ request.assignment.due_on.strftime('%d.%m.%Y') }}{% endif %}</p>
+    {% endif %}
+    {% endif %}
+</section>
 {% endblock %}

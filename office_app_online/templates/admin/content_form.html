@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _(spec.title) }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _('تعديل') if obj else _('إضافة') }} · {{ _(spec.title) }}</h1></div>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.content_list', entity=entity) }}">{{ _('رجوع') }}</a></header>
+<form class="panel admin-form" method="post">
+    <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+    {% for name, label, kind, required, choices in spec.fields %}
+    {% set locked = obj and name in spec.immutable %}
+    {% set value = form.get(name) if form else (obj[name] if obj else ('' if kind != 'bool' else true)) %}
+    <div class="admin-field admin-field-{{ kind }}">
+        {% if kind == 'bool' %}
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="{{ name }}" {% if value in [true, 'on'] %}checked{% endif %}> <span>{{ _(label) }}</span></label>
+        {% else %}
+        <label class="form-label" for="f-{{ name }}">{{ _(label) }}{% if required %} *{% endif %}{% if locked %} <small class="text-muted">· {{ _('لا يتغير بعد الإنشاء') }}</small>{% endif %}</label>
+        {% if kind == 'textarea' %}<textarea class="form-control" id="f-{{ name }}" name="{{ name }}" rows="4" {% if locked %}disabled{% endif %}>{{ value or '' }}</textarea>
+        {% elif kind == 'select' %}<select class="form-select" id="f-{{ name }}" name="{{ name }}" {% if locked %}disabled{% endif %}>
+            {% for key, text in choices() %}<option value="{{ key }}" {% if key|string == value|string %}selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+        {% else %}<input class="form-control" id="f-{{ name }}" name="{{ name }}" {% if locked %}disabled{% endif %}
+            type="{{ 'number' if kind == 'int' else ('date' if kind == 'date' else 'text') }}" {% if kind == 'int' %}min="0"{% endif %}
+            {% if kind == 'slug' %}pattern="[a-z0-9][a-z0-9-]{1,58}"{% endif %} value="{{ value if value is not none else '' }}">
+        {% endif %}{% endif %}
+    </div>
+    {% endfor %}
+    <div class="admin-actions"><button class="office-cta" type="submit">{{ _('حفظ') }}</button></div>
+</form>
+{% endblock %}

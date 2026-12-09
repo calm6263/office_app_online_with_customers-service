@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: glagol
+    folder: Glagol
+    type: file
+    options: {path: /var/lib/grafana/dashboards}

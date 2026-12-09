@@ -27,3 +27,37 @@ database_backups/
 
 # ملفات التقرير
 static/reports/*
+# Expo Android development
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/dist-web/
+mobile/android/
+
+# Customer documents (never in git)
+private_uploads/
+
+# Built static bundles
+office_app_online/static/gen/
+office_app_online/static/.webassets-cache/
+
+# Database/document backups (never in git)
+backups/
+loadtest/results/
+
+# Local agent instructions and state
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.claude/
+.codex/
+.kimi/
+.kimi-code/
+.cursor/
+.cursorrules
+.github/copilot-instructions.md
+
+# Local logs and uploaded documents
+*.log
+/office_app_online/static/reports/
+/office_app_online/static/transaction_files/

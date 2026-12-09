@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ _('المهتمون') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+<div class="workspace-staff">
+    <header class="workspace-head"><div><h1><bdi>{{ lead.name }}</bdi></h1>
+        <p><bdi dir="ltr">{{ lead.phone }}</bdi>{% if lead.email %} · <bdi dir="ltr">{{ lead.email }}</bdi>{% endif %}
+            · {{ _(source_names[lead.source]) }}{% if lead.service %} · {{ _(lead.service) }}{% endif %}</p></div>
+        <a class="btn btn-outline-primary" href="{{ url_for('staff.leads') }}">{{ _('المهتمون') }}</a></header>
+    <section class="panel mb-3"><h2>{{ _('الحالة') }}: {{ _(statuses[lead.status]) }}</h2>
+        {% if lead.status == 'won' %}
+        {% if lead.customer_id %}<a class="btn btn-sm btn-outline-primary" href="{{ url_for('staff.customer_card', customer_id=lead.customer_id) }}">{{ _('بطاقة العميل') }}</a>{% endif %}
+        {% else %}
+        <form class="filter-row mb-0" method="post" action="{{ url_for('staff.lead_status', lead_id=lead.id) }}">
+            <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            {% for key, label in statuses.items() if key != lead.status %}
+            <button class="btn btn-sm {{ 'btn-primary' if key == 'won' else 'btn-outline-primary' }}" name="status" value="{{ key }}">{{ _(label) }}</button>
+            {% endfor %}
+        </form>
+        {% endif %}
+    </section>
+    {% with target = 'leads', target_id = lead.id %}{% include "staff/crm_activity.html" %}{% endwith %}
+    {% if me.role == 'admin' %}
+    <form method="post" action="{{ url_for('staff.lead_delete', lead_id=lead.id) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <button class="btn btn-sm btn-outline-secondary" data-confirm="{{ _('حذف بيانات هذا المهتم نهائيًا؟') }}">{{ _('حذف البيانات') }}</button></form>
+    {% endif %}
+</div>
+{% endblock %}

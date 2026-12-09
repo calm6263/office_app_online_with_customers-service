@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% block title %}{{ _('للشركات') }} · {{ _('غلاغول') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/services.css') }}">{% endblock %}
+{% block content %}
+{% call page_heading(_('للشركات'), _('تعاون طويل الأمد بعقد، بلا دفع مسبق.')) %}
+<a class="office-cta" href="{{ url_for('new_service_request', channel='email') }}" data-order-open data-order-channel="email">{{ _('اطلب عرضًا للشركات') }}</a>
+{% endcall %}
+<div class="info-cards">
+    {% for icon, title, text in [
+        ('file-earmark-text', 'عقد مفتوح المدة', 'نوقّع عقدًا واحدًا وتُرسل الطلبات دون دفع مسبق.'),
+        ('receipt', 'فاتورة ومحضر شهريان', 'نجمع طلبات الشهر في فاتورة واحدة ومحضر استلام خدمات.'),
+        ('person-workspace', 'مدير شخصي وفريق', 'مدير مخصص وفريق مترجمين للمشاريع الكبيرة.'),
+        ('book', 'قاموس مصطلحات', 'قاموس موحّد لمصطلحات شركتك في كل الترجمات.'),
+        ('envelope-paper', 'تبادل المستندات', 'المستندات المالية عبر نظام التبادل الإلكتروني أو البريد أو المندوب.'),
+        ('lock', 'اتفاقية سرية', 'نوقّع اتفاقية عدم إفصاح عند الحاجة.'),
+    ] %}
+    <article class="info-card">
+        <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+        <h2>{{ _(title) }}</h2>
+        <p>{{ _(text) }}</p>
+    </article>
+    {% endfor %}
+</div>
+{% endblock %}

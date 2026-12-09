@@ -1,0 +1,37 @@
+# Capacity test only, on this laptop, together with compose.yaml + compose.demo.yaml:
+#   docker compose -f compose.yaml -f compose.demo.yaml -f compose.loadtest.yaml up -d
+# Every virtual user comes from ONE address, so the rate limits (which exist to stop that) are switched off
+# here: the test measures how much the server itself can serve. Never use this file in production.
+services:
+  web:
+    environment:
+      OFFICE_RATE_LIMITS: "off"
+      OFFICE_STAFF_2FA_REQUIRED: "0"   # lets the virtual office tablet sign in; real staff always use 2FA
+      OFFICE_GUNICORN_WORKERS: ${LOADTEST_WORKERS:-3}
+      OFFICE_GUNICORN_THREADS: ${LOADTEST_THREADS:-2}
+    mem_limit: 768m
+  worker:
+    environment:
+      OFFICE_RATE_LIMITS: "off"
+
+  nginx:
+    # same configuration as production minus the limit_req lines; the mounted file stays read-only,
+    # the edited copy and a main config pointing to it are written to /tmp inside the container
+    command: ["sh", "-c", "sed '/limit_req /d' /etc/nginx/conf.d/default.conf > /tmp/loadtest.conf && sed 's#/etc/nginx/conf.d/\\*.conf#/tmp/loadtest.conf#' /etc/nginx/nginx.conf > /tmp/nginx.conf && exec nginx -c /tmp/nginx.conf -g 'daemon off;'"]
+
+  locust:
+    image: locustio/locust:2.47.0
+    restart: "no"
+    depends_on:
+      nginx: {condition: service_started}
+    environment:
+      LOADTEST_PASSWORD: ${LOADTEST_PASSWORD:?set LOADTEST_PASSWORD}
+      STAFF_USER: ${LOADTEST_STAFF_USER:-office-manager}
+      STAFF_PASSWORD: ${LOADTEST_STAFF_PASSWORD:?set LOADTEST_STAFF_PASSWORD}
+    volumes:
+      - ./loadtest:/mnt/locust:ro
+      - ./loadtest/results:/mnt/results
+    command: ["-f", "/mnt/locust/locustfile.py", "--host", "http://nginx", "--web-host", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:8089:8089"
+    mem_limit: 512m

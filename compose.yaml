@@ -1,0 +1,177 @@
+name: glagol
+
+x-app: &app
+  image: glagol-office:${OFFICE_IMAGE_TAG:-local}   # every release keeps its own tag; rollback = previous tag
+  build:
+    context: .
+    network: host
+  restart: unless-stopped
+  environment: &app-env
+    OFFICE_SECRET_KEY: ${OFFICE_SECRET_KEY:?Set OFFICE_SECRET_KEY in .env}
+    OFFICE_DATABASE_URI: postgresql+psycopg://glagol_app:${OFFICE_DB_APP_PASSWORD:?}@db/glagol
+    OFFICE_REDIS_URL: redis://redis:6379/0
+    OFFICE_PUBLIC_URL: ${OFFICE_PUBLIC_URL:-http://127.0.0.1:8070}
+    OFFICE_SECURE_COOKIES: ${OFFICE_SECURE_COOKIES:-0}
+    OFFICE_CONTACT_PHONE: ${OFFICE_CONTACT_PHONE:-}
+    OFFICE_CONTACT_EMAIL: ${OFFICE_CONTACT_EMAIL:-}
+    YOOKASSA_SHOP_ID: ${YOOKASSA_SHOP_ID:-}
+    YOOKASSA_SECRET_KEY: ${YOOKASSA_SECRET_KEY:-}
+    OFFICE_SMTP_HOST: ${OFFICE_SMTP_HOST:-}
+    OFFICE_SMTP_PORT: ${OFFICE_SMTP_PORT:-587}
+    OFFICE_SMTP_USER: ${OFFICE_SMTP_USER:-}
+    OFFICE_SMTP_PASSWORD: ${OFFICE_SMTP_PASSWORD:-}
+    OFFICE_SMTP_FROM: ${OFFICE_SMTP_FROM:-no-reply@localhost}
+    OFFICE_SMTP_STARTTLS: ${OFFICE_SMTP_STARTTLS:-1}
+    OFFICE_SMS_API_KEY: ${OFFICE_SMS_API_KEY:-}
+    OFFICE_SMS_DAILY_LIMIT: ${OFFICE_SMS_DAILY_LIMIT:-200}
+    OFFICE_TOTP_KEYS: ${OFFICE_TOTP_KEYS:?Set OFFICE_TOTP_KEYS in .env}
+    OFFICE_STAFF_2FA_REQUIRED: ${OFFICE_STAFF_2FA_REQUIRED:-1}
+    OFFICE_ASSISTANT_URL: ${OFFICE_ASSISTANT_URL:-}   # empty = the service assistant works without a language model
+  volumes:
+    - uploads:/data/uploads
+
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: glagol
+      POSTGRES_USER: glagol_owner
+      POSTGRES_PASSWORD: ${OFFICE_DB_OWNER_PASSWORD:?Set OFFICE_DB_OWNER_PASSWORD in .env}
+      APP_DB_USER: glagol_app
+      APP_DB_PASSWORD: ${OFFICE_DB_APP_PASSWORD:?Set OFFICE_DB_APP_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./docker/postgres/app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glagol_owner -d glagol"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  redis:
+    image: redis:7.4.9-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 128m
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["flask", "db", "upgrade"]
+    environment:
+      <<: *app-env
+      PROMETHEUS_MULTIPROC_DIR: ""
+      OFFICE_DATABASE_URI: postgresql+psycopg://glagol_owner:${OFFICE_DB_OWNER_PASSWORD:?}@db/glagol
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck: {disable: true}
+
+  db-roles:
+    image: postgres:15
+    restart: "no"
+    entrypoint: ["sh", "/app-role.sh"]
+    environment:
+      PGHOST: db
+      PGPASSWORD: ${OFFICE_DB_OWNER_PASSWORD:?}
+      POSTGRES_DB: glagol
+      POSTGRES_USER: glagol_owner
+      APP_DB_USER: glagol_app
+      APP_DB_PASSWORD: ${OFFICE_DB_APP_PASSWORD:?}
+    volumes:
+      - ./docker/postgres/app-role.sh:/app-role.sh:ro
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  web:
+    <<: *app
+    depends_on:
+      db-roles: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    stop_grace_period: 35s
+    mem_limit: 512m
+
+  worker:
+    <<: *app
+    command: ["flask", "send-notifications", "--loop"]
+    environment:
+      <<: *app-env
+      PROMETHEUS_MULTIPROC_DIR: ""
+    depends_on:
+      db-roles: {condition: service_completed_successfully}
+    # healthy only while the loop keeps finishing rounds (file touched every ~30 s)
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, sys, time; f = '/tmp/worker-alive'; sys.exit(0 if os.path.exists(f) and time.time() - os.path.getmtime(f) < 180 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    mem_limit: 256m
+
+  backup:
+    image: postgres:15
+    restart: unless-stopped
+    entrypoint: ["sh", "/loop.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: glagol_owner
+      PGPASSWORD: ${OFFICE_DB_OWNER_PASSWORD:?}
+      PGDATABASE: glagol
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:-}
+      BACKUP_KEEP_DAYS: "14"
+      BACKUP_HOUR: "01"
+    volumes:
+      - ./docker/backup/backup.sh:/backup.sh:ro
+      - ./docker/backup/loop.sh:/loop.sh:ro
+      - ./docker/backup/restore.sh:/restore.sh:ro
+      - uploads:/data/uploads
+      - ${OFFICE_BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      db: {condition: service_healthy}
+    mem_limit: 256m
+
+  # Optional language model for the service assistant:  docker compose --profile assistant up -d
+  # No published port: only the site's own containers reach it.
+  ollama:
+    profiles: [assistant]
+    build: docker/ollama
+    image: glagol-ollama:local
+    restart: unless-stopped
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "2"   # answers + search
+      OLLAMA_NO_CLOUD: "1"
+    volumes:
+      - ollama:/models
+    tmpfs: [/tmp]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  nginx:
+    image: nginx:1.30.8-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${OFFICE_HTTP_PORT:-8070}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      web: {condition: service_healthy}
+    mem_limit: 128m
+
+volumes:
+  db:
+  uploads:
+  ollama:

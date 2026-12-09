@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+
+{% block title %}{{ _('الدفع والتسليم') }} · {{ _('غلاغول') }}{% endblock %}
+
+{% block content %}
+<div class="office-info-layout">
+    {{ page_heading(_('الدفع والتسليم')) }}
+    <div class="office-info">
+        <section>
+            <h2>{{ _('حالة الدفع') }}</h2>
+            <p>{{ _('يرسل المكتب عرض السعر من صفحة الطلب. يظهر خيار الدفع الإلكتروني عندما يحين موعد الدفع المتفق عليه.') }}</p>
+        </section>
+        <section>
+            <h2>{{ _('استلام المستندات') }}</h2>
+            <ul>
+                <li>{{ _('النسخة الإلكترونية متاحة من صفحة الطلب بعد تأكيد الدفع.') }}</li>
+                <li>{{ _('للبريد أو المندوب، أدخل عنوان التسليم عند تقديم الطلب. يظهر رقم التتبع في تفاصيل الطلب عند تسجيل الشحن.') }}</li>
+                <li>{{ _('إذا اخترت الاستلام من المكتب، يؤكد الموظف مكان الاستلام وموعده.') }}</li>
+            </ul>
+        </section>
+        <a class="btn btn-primary" href="{{ url_for('new_service_request') }}">{{ _('ابدأ طلبك') }}</a>
+    </div>
+</div>
+{% endblock %}

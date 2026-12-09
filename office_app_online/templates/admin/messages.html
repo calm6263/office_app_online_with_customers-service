@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('رسائل العملاء') }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _('رسائل العملاء') }}</h1>
+    <p>{{ _('بريد ورسائل قصيرة عند تغيّر حالة الطلب. في وضع العرض تُسجَّل ولا تُرسل.') }}</p></div>
+    <form method="post"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <button class="btn btn-sm btn-primary"><i class="bi bi-send" aria-hidden="true"></i> {{ _('إرسال المعلّقة الآن') }}</button></form></header>
+<div class="kpi-grid">{% for status in ['pending', 'sent', 'test', 'failed', 'skipped'] %}
+    <article class="kpi"><p>{{ _({'pending': 'بالانتظار', 'sent': 'أُرسلت', 'test': 'وضع الاختبار', 'failed': 'فشلت', 'skipped': 'تُخطّيت'}[status]) }}</p><strong>{{ counts.get(status, 0) }}</strong></article>{% endfor %}</div>
+<div class="table-responsive panel"><table class="table table-sm align-middle">
+    <thead><tr><th>{{ _('الوقت') }}</th><th>{{ _('الطلب') }}</th><th>{{ _('القناة') }}</th><th>{{ _('المستلم') }}</th><th>{{ _('النص') }}</th><th>{{ _('الحالة') }}</th></tr></thead>
+    <tbody>{% for m in page.items %}<tr><td class="text-nowrap">{{ m.created_at.strftime('%d.%m %H:%M') }}</td>
+        <td><a href="{{ url_for('admin.order_trace', order_id=m.request_id) }}">#{{ m.request_id }}</a></td>
+        <td>{{ 'SMS' if m.channel == 'sms' else 'Email' }}</td><td><bdi>{{ m.address[:3] ~ '•••' ~ m.address[-4:] }}</bdi></td>
+        <td class="small">{{ m.body|truncate(90) }}</td><td>{{ m.status }}{% if m.error %} · {{ m.error }}{% endif %}</td></tr>
+    {% else %}<tr><td colspan="6">{{ _('لا توجد عناصر') }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

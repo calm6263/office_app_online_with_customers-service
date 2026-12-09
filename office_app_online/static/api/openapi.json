@@ -1,0 +1,733 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Glagol customer API",
+  "version": "1",
+  "description": "Customer mobile app API. Bearer access token (15 min) + rotating refresh token (30 days). Two-step login for customers who enabled it. Errors: {\"error\": {\"code\", \"message\"}}. Language: Accept-Language ru|en|ar."
+ },
+ "servers": [
+  {
+   "url": "/api/v1"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "code": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   },
+   "Tokens": {
+    "type": "object",
+    "properties": {
+     "access_token": {
+      "type": "string"
+     },
+     "refresh_token": {
+      "type": "string"
+     },
+     "token_type": {
+      "const": "Bearer"
+     },
+     "expires_in": {
+      "type": "integer"
+     }
+    }
+   },
+   "SecondStep": {
+    "type": "object",
+    "properties": {
+     "mfa_required": {
+      "const": true
+     },
+     "method": {
+      "enum": [
+       "totp",
+       "email"
+      ]
+     },
+     "ticket": {
+      "type": "string"
+     }
+    }
+   },
+   "Order": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "service": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "review",
+       "quote",
+       "change_requested",
+       "payment",
+       "production",
+       "ready",
+       "shipped",
+       "complete",
+       "cancelled"
+      ]
+     },
+     "status_label": {
+      "type": "string"
+     },
+     "progress": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "total": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "remaining": {
+      "type": [
+       "number",
+       "null"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "paths": {
+  "/auth/login": {
+   "post": {
+    "summary": "Password step (customers only)",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "Tokens or second step",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/Tokens"
+          },
+          {
+           "$ref": "#/components/schemas/SecondStep"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "phone",
+         "password"
+        ],
+        "properties": {
+         "phone": {
+          "type": "string"
+         },
+         "password": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/2fa": {
+   "post": {
+    "summary": "Second step: app code, e-mail code or recovery code; ticket works once",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "Tokens",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Tokens"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "ticket",
+         "code"
+        ],
+        "properties": {
+         "ticket": {
+          "type": "string"
+         },
+         "code": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/2fa/resend": {
+   "post": {
+    "summary": "New e-mail code (cool-down, hourly cap)",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "ticket": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/refresh": {
+   "post": {
+    "summary": "Rotate tokens; a reused refresh token revokes the whole chain",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "Tokens"
+     },
+     "401": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "refresh_token": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/auth/logout": {
+   "post": {
+    "summary": "Revoke this device's token chain",
+    "tags": [
+     "auth"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ]
+   }
+  },
+  "/me": {
+   "get": {
+    "summary": "Profile and two-step status",
+    "tags": [
+     "profile"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ]
+   }
+  },
+  "/catalog": {
+   "get": {
+    "summary": "Services, prices, languages, cities, delivery and payment options",
+    "tags": [
+     "catalog"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": []
+   }
+  },
+  "/orders": {
+   "get": {
+    "summary": "My orders",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "200": {
+      "description": "List",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "orders": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Order"
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "New order with documents; same rules as the website (consent required, idempotent with submission_key)",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "201": {
+      "description": "Created"
+     },
+     "400": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "service",
+         "consent"
+        ],
+        "properties": {
+         "service": {
+          "type": "string"
+         },
+         "source_codes": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "target_codes": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "city": {
+          "type": "string"
+         },
+         "delivery": {
+          "type": "string"
+         },
+         "delivery_address": {
+          "type": "string"
+         },
+         "payment_preference": {
+          "type": "string"
+         },
+         "description": {
+          "type": "string"
+         },
+         "consent": {
+          "const": "on"
+         },
+         "submission_key": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+         },
+         "document_files": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "format": "binary"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/orders/{order_id}": {
+   "get": {
+    "summary": "Order details, timeline, available actions",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{order_id}/quote/accept": {
+   "post": {
+    "summary": "Accept the quote",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "200": {
+      "description": "Order"
+     },
+     "409": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{order_id}/quote/reject": {
+   "post": {
+    "summary": "Reject the quote (order cancelled)",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{order_id}/quote/change": {
+   "post": {
+    "summary": "Ask to change the quote",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "comment": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/orders/{order_id}/payment": {
+   "post": {
+    "summary": "Start online payment: returns confirmation_url to open in the browser",
+    "tags": [
+     "payments"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{order_id}/payment/refresh": {
+   "post": {
+    "summary": "Check payment state after returning from the browser",
+    "tags": [
+     "payments"
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/orders/{order_id}/result": {
+   "get": {
+    "summary": "Download the finished translation",
+    "tags": [
+     "orders"
+    ],
+    "responses": {
+     "200": {
+      "description": "File"
+     },
+     "404": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "bearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  }
+ }
+}

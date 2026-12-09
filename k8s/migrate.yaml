@@ -1,0 +1,37 @@
+# Runs before every release: schema first, then the rights of the restricted application role.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: migrate, namespace: glagol}
+spec:
+  backoffLimit: 2
+  template:
+    metadata: {labels: {app: migrate, data-access: "yes"}}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      initContainers:
+        - name: schema
+          image: glagol-office:local
+          imagePullPolicy: Never
+          command: [flask, db, upgrade]
+          envFrom: [{secretRef: {name: glagol}}]
+          env:
+            - {name: PROMETHEUS_MULTIPROC_DIR, value: ""}
+            - {name: OFFICE_DATABASE_URI, value: "postgresql+psycopg://glagol_owner:$(OFFICE_DB_OWNER_PASSWORD)@db/glagol"}
+          securityContext: {runAsUser: 10001, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      containers:
+        - name: roles
+          image: postgres:15
+          imagePullPolicy: IfNotPresent
+          command: [sh, /scripts/app-role.sh]
+          env:
+            - {name: PGHOST, value: db}
+            - {name: PGPASSWORD, valueFrom: {secretKeyRef: {name: glagol, key: OFFICE_DB_OWNER_PASSWORD}}}
+            - {name: POSTGRES_DB, value: glagol}
+            - {name: POSTGRES_USER, value: glagol_owner}
+            - {name: APP_DB_USER, value: glagol_app}
+            - {name: APP_DB_PASSWORD, valueFrom: {secretKeyRef: {name: glagol, key: OFFICE_DB_APP_PASSWORD}}}
+          securityContext: {runAsUser: 999, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: scripts, mountPath: /scripts}]
+      volumes: [{name: scripts, configMap: {name: scripts}}]

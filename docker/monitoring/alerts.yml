@@ -1,0 +1,35 @@
+groups:
+  - name: glagol
+    rules:
+      - alert: SiteDown
+        expr: probe_success{job="glagol-blackbox"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "{{ $labels.instance }} is not responding"}
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(flask_http_request_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(flask_http_request_total[5m])), 0.01) > 0.05
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "More than 5% of requests fail with 5xx"}
+      - alert: SlowResponses
+        expr: histogram_quantile(0.95, sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m]))) > 1.5
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "p95 response time above 1.5 s"}
+      - alert: WorkerDown
+        expr: probe_success{job="glagol-worker"} == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations: {summary: "Background worker stopped or customer notifications are stuck"}
+      - alert: SpendNearLimit
+        expr: probe_success{job="glagol-spend"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "Paid SMS today reached 80% of the daily cap (OFFICE_SMS_DAILY_LIMIT)"}
+      - alert: MetricsMissing
+        expr: up{job="glagol-web"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Prometheus cannot scrape the web application"}

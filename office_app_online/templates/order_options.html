@@ -1,0 +1,49 @@
+{# Extra order fields; each block is shown only for the service kinds listed in data-kinds. #}
+{% set form_values = request.form if request.method == 'POST' else {} %}
+<div class="order-options">
+    <div class="order-option" data-kinds="notary" hidden>
+        <label class="form-label" for="{{ prefix }}attach_to">{{ _('ترفق الترجمة') }}</label>
+        <select class="form-select" id="{{ prefix }}attach_to" name="attach_to" disabled>
+            {% for code, label in attach_to_options.items() %}
+            <option value="{{ code }}" {% if form_values.get('attach_to', 'original') == code %}selected{% endif %}>{{ _(label) }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="order-option" data-kinds="notary" hidden>
+        <label class="form-label" for="{{ prefix }}readiness">{{ _('موعد الجاهزية') }}</label>
+        <select class="form-select" id="{{ prefix }}readiness" name="readiness" disabled>
+            {% for code, label in readiness_terms.items() %}
+            <option value="{{ code }}" {% if form_values.get('readiness', 'standard') == code %}selected{% endif %}>{{ _(label) }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="order-option" data-kinds="notary" hidden>
+        <label class="form-label" for="{{ prefix }}recertify_of">{{ _('إعادة تصديق ترجمة سابقة: رقم الطلب') }}</label>
+        <input class="form-control" id="{{ prefix }}recertify_of" name="recertify_of" inputmode="numeric" pattern="[0-9]*" maxlength="10"
+               value="{{ form_values.get('recertify_of', '') }}" placeholder="{{ _('اتركه فارغًا لطلب جديد') }}" disabled>
+        <div class="form-text">{{ _('إذا ترجمنا المستند سابقًا تدفع رسوم التصديق فقط.') }}</div>
+    </div>
+    <div class="order-option" data-kinds="legal" hidden>
+        <label class="form-label" for="{{ prefix }}destination_country">{{ _('بلد استخدام الوثيقة') }}</label>
+        <input class="form-control" id="{{ prefix }}destination_country" name="destination_country" maxlength="80"
+               value="{{ form_values.get('destination_country', '') }}" autocomplete="country-name" disabled>
+    </div>
+    <div class="order-option" data-kinds="notary legal written other">
+        <label class="form-label" for="{{ prefix }}document_count">{{ _('عدد المستندات') }}</label>
+        <input class="form-control" id="{{ prefix }}document_count" name="document_count" type="number" min="1" max="500"
+               value="{{ form_values.get('document_count', '1') }}">
+        <div class="form-text" data-kinds="notary">{{ _('خصم عند تصديق عدة مستندات معًا.') }}</div>
+    </div>
+    <div class="order-option order-option-wide" data-kinds="written" hidden>
+        <label class="form-check">
+            <input class="form-check-input" type="checkbox" name="trial" {% if form_values.get('trial') %}checked{% endif %} disabled>
+            <span class="form-check-label">{{ _('أريد ترجمة تجريبية مجانية حتى 1000 حرف (للطلبات من 20 صفحة)') }}</span>
+        </label>
+    </div>
+    <div class="order-option order-option-wide" data-kinds="notary legal written other">
+        <label class="form-label" for="{{ prefix }}files_link">{{ _('أو رابط الملفات في التخزين السحابي أو تلغرام') }}</label>
+        <input class="form-control" id="{{ prefix }}files_link" name="files_link" type="url" maxlength="400"
+               value="{{ form_values.get('files_link', '') }}" placeholder="https://">
+        <div class="form-text">{{ _('يمكنك أيضًا إرسال الصور والملفات إلى بريد المكتب أو تلغرام بعد تقديم الطلب.') }}</div>
+    </div>
+</div>

@@ -55,7 +55,6 @@ class Transaction(db.Model):
     phone = db.Column(db.String(20), index=True)  # مع فهرس
     office_location = db.Column(db.String(50))
     services = db.Column(db.Text, nullable=False)  # تخزين كـ JSON مع حالة كل خدمة
-    university_name = db.Column(db.String(100))
     quantity = db.Column(db.Integer)
     total = db.Column(db.Float)
     payment_status = db.Column(db.String(20), index=True)  # مع فهرس

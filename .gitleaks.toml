@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Local-only files that are never committed (git-ignored): generated secrets and backups"
+paths = ['''(^|/)\.env$''', '''(^|/)backups/''', '''(^|/)private_uploads/''']

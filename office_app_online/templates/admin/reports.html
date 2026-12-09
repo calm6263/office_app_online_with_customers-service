@@ -1,0 +1,54 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('التقارير') }}{% endblock %}
+{% macro money(v) %}{{ '{:,.0f}'.format(v or 0).replace(',', ' ') }} ₽{% endmacro %}
+{% block admin_content %}
+<header class="workspace-head">
+    <div><h1>{{ _('التقارير') }}</h1><p>{{ _('تقارير شهرية وسنوية وعدد الطلبات حسب الخدمة') }}</p></div>
+    <form class="segmented" method="get">
+        <label class="visually-hidden" for="year">{{ _('السنة') }}</label>
+        <select class="form-select form-select-sm" id="year" name="year" data-autosubmit>
+            {% for row in yearly|reverse %}<option value="{{ row.year }}" {% if row.year == year %}selected{% endif %}>{{ row.year }}</option>{% endfor %}
+        </select>
+    </form>
+</header>
+
+<section class="panel">
+    <div class="panel-head"><h2>{{ _('تقرير شهري') }} · {{ year }}</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.reports_csv', kind='monthly', year=year) }}"><i class="bi bi-download" aria-hidden="true"></i> CSV</a></div>
+    <div class="table-responsive"><table class="table table-sm report-table">
+        <thead><tr><th>{{ _('الشهر') }}</th><th>{{ _('الطلبات') }}</th><th>{{ _('المكتملة') }}</th><th>{{ _('المحصّل') }}</th><th>{{ _('المصاريف') }}</th><th>{{ _('الصافي') }}</th></tr></thead>
+        <tbody>{% for r in months %}<tr><td>{{ '%02d' % r.month }}.{{ year }}</td><td>{{ r.orders }}</td><td>{{ r.completed }}</td><td>{{ money(r.revenue) }}</td><td>{{ money(r.expenses) }}</td><td>{{ money(r.net) }}</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><th>{{ _('المجموع') }}</th><th>{{ months|sum(attribute='orders') }}</th><th>{{ months|sum(attribute='completed') }}</th><th>{{ money(months|sum(attribute='revenue')) }}</th><th>{{ money(months|sum(attribute='expenses')) }}</th><th>{{ money(months|sum(attribute='net')) }}</th></tr></tfoot>
+    </table></div>
+</section>
+
+<section class="panel">
+    <div class="panel-head"><h2>{{ _('عدد الطلبات لكل خدمة شهريًا') }}</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.reports_csv', kind='services', year=year) }}"><i class="bi bi-download" aria-hidden="true"></i> CSV</a></div>
+    <div class="table-responsive"><table class="table table-sm report-table">
+        <thead><tr><th>{{ _('الخدمة') }}</th>{% for m in range(1, 13) %}<th>{{ '%02d' % m }}</th>{% endfor %}<th>{{ _('المجموع') }}</th></tr></thead>
+        <tbody>{% for name, counts in service_matrix %}<tr><td>{{ _(name) }}</td>{% for c in counts %}<td class="{{ 'is-zero' if not c }}">{{ c }}</td>{% endfor %}<th>{{ counts|sum }}</th></tr>
+        {% else %}<tr><td colspan="14">{{ _('لا توجد بيانات للفترة') }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+</section>
+
+<div class="panel-grid panel-grid-3">
+    <section class="panel"><h2>{{ _('حسب طريقة الدفع') }}</h2>
+        <table class="table table-sm"><tbody>{% for method, total in b.methods %}<tr><td>{{ _(method or '—') }}</td><td>{{ money(total) }}</td></tr>{% else %}<tr><td>{{ _('لا توجد بيانات للفترة') }}</td></tr>{% endfor %}</tbody></table></section>
+    <section class="panel"><h2>{{ _('حسب المدينة') }}</h2>
+        <table class="table table-sm"><tbody>{% for city, c in b.cities %}<tr><td>{{ _(cities.get(city, city)) }}</td><td>{{ c }}</td></tr>{% else %}<tr><td>{{ _('لا توجد بيانات للفترة') }}</td></tr>{% endfor %}</tbody></table></section>
+    <section class="panel"><h2>{{ _('حسب طريقة الاستلام') }}</h2>
+        <table class="table table-sm"><tbody>{% for code, c in b.delivery %}<tr><td>{{ _(delivery_options.get(code, code)) }}</td><td>{{ c }}</td></tr>{% else %}<tr><td>{{ _('لا توجد بيانات للفترة') }}</td></tr>{% endfor %}</tbody></table></section>
+</div>
+<section class="panel"><h2>{{ _('أكثر أزواج اللغات طلبًا') }}</h2>
+    <table class="table table-sm"><tbody>{% for (src, dst), c in b.pairs %}<tr><td>{{ _(language_names.get(src, src)) }} → {{ _(language_names.get(dst, dst)) }}</td><td>{{ c }}</td></tr>{% else %}<tr><td>{{ _('لا توجد بيانات للفترة') }}</td></tr>{% endfor %}</tbody></table></section>
+
+<section class="panel">
+    <div class="panel-head"><h2>{{ _('تقرير سنوي') }}</h2>
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.reports_csv', kind='yearly') }}"><i class="bi bi-download" aria-hidden="true"></i> CSV</a></div>
+    <table class="table table-sm report-table">
+        <thead><tr><th>{{ _('السنة') }}</th><th>{{ _('الطلبات') }}</th><th>{{ _('المحصّل') }}</th><th>{{ _('المصاريف') }}</th><th>{{ _('الصافي') }}</th></tr></thead>
+        <tbody>{% for r in yearly %}<tr><td>{{ r.year }}</td><td>{{ r.orders }}</td><td>{{ money(r.revenue) }}</td><td>{{ money(r.expenses) }}</td><td>{{ money(r.net) }}</td></tr>{% endfor %}</tbody>
+    </table>
+</section>
+{% endblock %}

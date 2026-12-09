@@ -1,51 +1,54 @@
 {% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+
+{% block title %}{{ _('تعديل المعاملة #') }}{{ transaction.id }} · {{ _('غلاغول') }}{% endblock %}
 
 {% block content %}
+{% call page_heading(_('تعديل المعاملة #') ~ transaction.id) %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('review_transactions') }}">{{ _('مراجعة المعاملات') }}</a>
+{% endcall %}
 <div class="alert alert-info">
     <i class="bi bi-info-circle"></i> 
-    أنت تقوم بتعديل المعاملة رقم #{{ transaction.id }}. سيتم حذف المعاملة القديمة واستبدالها بالمعاملة الجديدة.
+    {{ _('أنت تقوم بتعديل المعاملة رقم #') }}{{ transaction.id }}. سيتم حذف المعاملة القديمة واستبدالها بالمعاملة الجديدة.
 </div>
 <div class="row">
     <div class="col-md-8 mx-auto">
         <div class="card shadow mb-4">
-            <div class="card-header bg-warning text-white">
-                <h5 class="mb-0"><i class="bi bi-pencil"></i> تعديل المعاملة #{{ transaction.id }}</h5>
-            </div>
             <div class="card-body">
-                <form method="POST" action="{{ url_for('edit_transaction', transaction_id=transaction.id) }}" enctype="multipart/form-data" id="editForm">
+                <form method="POST" action="{{ url_for('edit_transaction', transaction_id=transaction.id) }}" enctype="multipart/form-data" id="editForm"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
                     <!-- حقول التاريخ والوقت -->
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label for="date" class="form-label">📅 تاريخ المعاملة</label>
+                            <label for="date" class="form-label">{{ _('تاريخ المعاملة') }}</label>
                             <input type="date" class="form-control" id="date" name="date" value="{{ transaction.date }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label for="time" class="form-label">⏰ وقت المعاملة</label>
+                            <label for="time" class="form-label">{{ _('وقت المعاملة') }}</label>
                             <input type="time" class="form-control" id="time" name="time" value="{{ transaction.time }}" required>
                         </div>
                     </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label for="client_name" class="form-label">👤 اسم العميل</label>
+                            <label for="client_name" class="form-label">{{ _('اسم العميل') }}</label>
                             <input type="text" class="form-control" id="client_name" name="client_name" value="{{ transaction.client_name }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label for="phone" class="form-label">📱 رقم الهاتف</label>
+                            <label for="phone" class="form-label">{{ _('رقم الهاتف') }}</label>
                             <input type="text" class="form-control" id="phone" name="phone" value="{{ transaction.phone }}">
                         </div>
                     </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label for="office_location" class="form-label">📍 مكان الخدمة</label>
+                            <label for="office_location" class="form-label">{{ _('مكان الخدمة') }}</label>
                             <select class="form-select" id="office_location" name="office_location">
-                                <option value="داخل المكتب" {% if transaction.office_location == 'داخل المكتب' %}selected{% endif %}>داخل المكتب</option>
-                                <option value="خارج المكتب" {% if transaction.office_location == 'خارج المكتب' %}selected{% endif %}>خارج المكتب</option>
+                                <option value="داخل المكتب" {% if transaction.office_location == 'داخل المكتب' %}selected{% endif %}>{{ _('داخل المكتب') }}</option>
+                                <option value="خارج المكتب" {% if transaction.office_location == 'خارج المكتب' %}selected{% endif %}>{{ _('خارج المكتب') }}</option>
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label">🛠️ الخدمات</label>
+                            <label class="form-label">{{ _('الخدمات') }}</label>
                             <div class="border p-2" style="max-height: 200px; overflow-y: auto;" id="servicesContainer">
                                 {% for service in services %}
                                 <div class="form-check mb-2 service-item">
@@ -55,9 +58,9 @@
                                         {% for sel in selected_services %}
                                             {% if sel.name == service.name %}checked{% endif %}
                                         {% endfor %}>
-                                    <label class="form-check-label" for="service_{{ loop.index }}">{{ service.name }}</label>
+                                    <label class="form-check-label" for="service_{{ loop.index }}">{{ _(service.name) }}</label>
                                     <input type="number" class="form-control form-control-sm d-inline-block w-50 ms-2 price-input" 
-                                        name="price_{{ service.name }}" min="0" step="0.01" placeholder="أدخل السعر"
+                                        name="price_{{ service.name }}" min="0" step="0.01" placeholder="{{ _('أدخل السعر') }}"
                                         value="{% if selected_services_dict.get(service.name) %}{{ selected_services_dict[service.name].price }}{% endif %}"
                                         {% if not selected_services_dict.get(service.name) %}disabled{% endif %}>
                                     
@@ -74,12 +77,12 @@
                     <!-- حقول اللغة المصدر واللغة الهدف -->
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label for="source_language" class="form-label">🌐 اللغة المصدر</label>
+                            <label for="source_language" class="form-label">{{ _('اللغة المصدر') }}</label>
                             <input type="text" class="form-control" id="source_language" 
                                    name="source_language" value="{{ transaction.source_language }}">
                         </div>
                         <div class="col-md-6">
-                            <label for="target_language" class="form-label">🌐 اللغة الهدف</label>
+                            <label for="target_language" class="form-label">{{ _('اللغة الهدف') }}</label>
                             <input type="text" class="form-control" id="target_language" 
                                    name="target_language" value="{{ transaction.target_language }}">
                         </div>
@@ -88,56 +91,50 @@
                     <!-- حقل حالة المعاملة الجديد -->
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label for="status" class="form-label">📊 حالة المعاملة</label>
+                            <label for="status" class="form-label">{{ _('حالة المعاملة') }}</label>
                             <select class="form-select" id="status" name="status">
-                                <option value="قيد التنفيذ" {% if transaction.status == 'قيد التنفيذ' %}selected{% endif %}>قيد التنفيذ</option>
-                                <option value="تم الإنجاز" {% if transaction.status == 'تم الإنجاز' %}selected{% endif %}>تم الإنجاز</option>
+                                <option value="قيد التنفيذ" {% if transaction.status == 'قيد التنفيذ' %}selected{% endif %}>{{ _('قيد التنفيذ') }}</option>
+                                <option value="تم الإنجاز" {% if transaction.status == 'تم الإنجاز' %}selected{% endif %}>{{ _('تم الإنجاز') }}</option>
                             </select>
                         </div>
                     </div>
                     
-                    <div class="row mb-3" id="university_field" {% if 'التسجيل على الجامعة' in selected_services|map(attribute='name') %}style="display:block;"{% else %}style="display:none;"{% endif %}>
-                        <div class="col-md-12">
-                            <label for="university_name" class="form-label">🏛️ اسم الجامعة</label>
-                            <input type="text" class="form-control" id="university_name" name="university_name" value="{{ transaction.university_name }}">
-                        </div>
-                    </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-4">
-                            <label for="quantity" class="form-label">🔢 العدد</label>
+                            <label for="quantity" class="form-label">{{ _('العدد') }}</label>
                             <input type="number" class="form-control" id="quantity" name="quantity" min="1" value="{{ transaction.quantity }}" required>
                         </div>
                         <div class="col-md-4">
-                            <label for="total" class="form-label">💰 الإجمالي</label>
+                            <label for="total" class="form-label">{{ _('الإجمالي') }}</label>
                             <input type="text" class="form-control" id="total" value="{{ transaction.total }}" readonly>
                         </div>
                     </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-4">
-                            <label for="payment_status" class="form-label">💳 حالة الدفع</label>
+                            <label for="payment_status" class="form-label">{{ _('حالة الدفع') }}</label>
                             <select class="form-select" id="payment_status" name="payment_status">
-                                <option value="مدفوعة" {% if transaction.payment_status == 'مدفوعة' %}selected{% endif %}>مدفوعة (Оплачено)</option>
-                                <option value="لاحقاً" {% if transaction.payment_status == 'لاحقاً' %}selected{% endif %}>لاحقاً (Позже)</option>
-                                <option value="تقسيط" {% if transaction.payment_status == 'تقسيط' %}selected{% endif %}>تقسيط (Рассрочка)</option>
+                                <option value="مدفوعة" {% if transaction.payment_status == 'مدفوعة' %}selected{% endif %}>{{ _('مدفوعة') }}</option>
+                                <option value="لاحقاً" {% if transaction.payment_status == 'لاحقاً' %}selected{% endif %}>{{ _('لاحقاً') }}</option>
+                                <option value="تقسيط" {% if transaction.payment_status == 'تقسيط' %}selected{% endif %}>{{ _('تقسيط') }}</option>
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label for="payment_method" class="form-label">💸 طريقة الدفع</label>
+                            <label for="payment_method" class="form-label">{{ _('طريقة الدفع') }}</label>
                             <select class="form-select" id="payment_method" name="payment_method">
-                                <option value="كاش" {% if transaction.payment_method == 'كاش' %}selected{% endif %}>كاش (Наличные)</option>
-                                <option value="أونلاين" {% if transaction.payment_method == 'أونلاين' %}selected{% endif %}>أونلاين (Онлайн)</option>
+                                <option value="كاش" {% if transaction.payment_method == 'كاش' %}selected{% endif %}>{{ _('كاش') }}</option>
+                                <option value="أونلاين" {% if transaction.payment_method == 'أونلاين' %}selected{% endif %}>{{ _('أونلاين') }}</option>
                             </select>
                         </div>
                         <div class="col-md-4" id="installment_fields" {% if transaction.payment_status == 'تقسيط' %}style="display:block;"{% else %}style="display:none;"{% endif %}>
                             <div class="row">
                                 <div class="col-md-6">
-                                    <label for="paid_amount" class="form-label">💵 المدفوع</label>
+                                    <label for="paid_amount" class="form-label">{{ _('المدفوع') }}</label>
                                     <input type="number" class="form-control" id="paid_amount" name="paid_amount" min="0" step="0.01" value="{{ transaction.paid_amount }}">
                                 </div>
                                 <div class="col-md-6">
-                                    <label for="remaining_amount" class="form-label">💴 المتبقي</label>
+                                    <label for="remaining_amount" class="form-label">{{ _('المتبقي') }}</label>
                                     <input type="number" class="form-control" id="remaining_amount" name="remaining_amount" min="0" step="0.01" value="{{ transaction.remaining_amount }}" readonly>
                                 </div>
                             </div>
@@ -146,49 +143,49 @@
                     
                     <div class="row mb-3" id="receiver_field" {% if transaction.payment_method == 'أونلاين' %}style="display:block;"{% else %}style="display:none;"{% endif %}>
                         <div class="col-md-12">
-                            <label for="receiver_number" class="form-label">📱 رقم المستلم</label>
+                            <label for="receiver_number" class="form-label">{{ _('رقم المستلم') }}</label>
                             <input type="text" class="form-control" id="receiver_number" name="receiver_number" value="{{ transaction.receiver_number }}">
                         </div>
                     </div>
                     
                     <div class="row mb-3">
                         <div class="col-md-6">
-                            <label for="receive_date" class="form-label">📅 تاريخ الاستلام</label>
+                            <label for="receive_date" class="form-label">{{ _('تاريخ الاستلام') }}</label>
                             <input type="date" class="form-control" id="receive_date" name="receive_date" value="{{ transaction.receive_date }}">
                         </div>
                         <div class="col-md-6">
-                            <label for="delivery_date" class="form-label">📅 تاريخ التسليم</label>
+                            <label for="delivery_date" class="form-label">{{ _('تاريخ التسليم') }}</label>
                             <input type="date" class="form-control" id="delivery_date" name="delivery_date" value="{{ transaction.delivery_date }}">
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="notes" class="form-label">📝 ملاحظات</label>
+                        <label for="notes" class="form-label">{{ _('ملاحظات') }}</label>
                         <textarea class="form-control" id="notes" name="notes" rows="3">{{ transaction.notes }}</textarea>
                     </div>
                     
                     <!-- عرض الملفات المرفقة -->
                     {% if files %}
                     <div class="mb-3">
-                        <label class="form-label">📁 الملفات المرفقة</label>
+                        <label class="form-label">{{ _('الملفات المرفقة') }}</label>
                         <div class="border p-2">
                             {% for file in files %}
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div>
                                     {% if file.file_type == 'image' %}
-                                    <i class="bi bi-image text-primary"></i>
+                                    <i class="bi bi-image office-text-action"></i>
                                     {% elif file.file_type == 'pdf' %}
                                     <i class="bi bi-file-earmark-pdf text-danger"></i>
                                     {% elif file.file_type == 'word' %}
-                                    <i class="bi bi-file-earmark-word text-primary"></i>
+                                    <i class="bi bi-file-earmark-word office-text-action"></i>
                                     {% else %}
-                                    <i class="bi bi-file-earmark text-success"></i>
+                                    <i class="bi bi-file-earmark office-text-action"></i>
                                     {% endif %}
                                     {{ file.file_path.split('/')[-1] }}
                                 </div>
                                 <div>
                                     <input type="checkbox" name="delete_files" value="{{ file.id }}" class="form-check-input">
-                                    <label class="form-check-label">حذف</label>
+                                    <label class="form-check-label">{{ _('حذف') }}</label>
                                 </div>
                             </div>
                             {% endfor %}
@@ -198,19 +195,19 @@
                     
                     <!-- منطقة سحب وإفلات للملفات الجديدة -->
                     <div class="mb-3">
-                        <label class="form-label">📁 إضافة ملفات جديدة (سحب وإفلات)</label>
-                        <div id="dropZone" class="border p-5 text-center bg-light" style="cursor: pointer; border-style: dashed;">
-                            <p>اسحب الملفات وأسقطها هنا</p>
-                            <p class="small text-muted">(أو انقر لاختيار الملفات)</p>
+                        <label class="form-label">{{ _('إضافة ملفات جديدة (سحب وإفلات)') }}</label>
+                        <div id="dropZone" class="office-dropzone p-5 text-center">
+                            <p>{{ _('اسحب الملفات وأسقطها هنا') }}</p>
+                            <p class="small text-muted">{{ _('(أو انقر لاختيار الملفات)') }}</p>
                         </div>
                         <input type="file" class="form-control d-none" id="document_files" name="document_files" multiple>
                         <div id="fileList" class="mt-2"></div>
-                        <div class="form-text">يمكنك اختيار أكثر من ملف (الحد الأقصى 10 ملفات)</div>
+                        <div class="form-text">{{ _('يمكنك اختيار أكثر من ملف (الحد الأقصى 10 ملفات)') }}</div>
                     </div>
                     
                     <div class="d-grid">
                         <button type="submit" class="btn btn-primary btn-lg">
-                            <i class="bi bi-check-circle"></i> حفظ التعديلات
+                            <i class="bi bi-check-circle"></i> {{ _('حفظ التعديلات') }}
                         </button>
                     </div>
                 </form>
@@ -219,18 +216,7 @@
     </div>
 </div>
 
-<script>
-    // التحكم في ظهور حقل الجامعة
-    document.querySelectorAll('.service-checkbox').forEach(checkbox => {
-        checkbox.addEventListener('change', function() {
-            const universityField = document.getElementById('university_field');
-            const isChecked = Array.from(document.querySelectorAll('.service-checkbox'))
-                .some(cb => cb.checked && cb.value === 'التسجيل على الجامعة');
-            
-            universityField.style.display = isChecked ? 'block' : 'none';
-            calculateTotal();
-        });
-    });
+<script nonce="{{ csp_nonce() }}">
     
     // التحكم في ظهور حقل رقم المستلم
     document.getElementById('payment_method').addEventListener('change', function() {
@@ -321,11 +307,6 @@
         calculateTotal();
         
         // إظهار/إخفاء الحقول بناءً على القيم الحالية
-        document.querySelectorAll('.service-checkbox').forEach(checkbox => {
-            if (checkbox.checked && checkbox.value === 'التسجيل على الجامعة') {
-                document.getElementById('university_field').style.display = 'block';
-            }
-        });
         
         if (document.getElementById('payment_method').value === 'أونلاين') {
             document.getElementById('receiver_field').style.display = 'block';
@@ -368,11 +349,11 @@
             });
 
             function highlight() {
-                dropZone.classList.add('bg-info', 'text-white');
+                dropZone.classList.add('office-dropzone-active');
             }
 
             function unhighlight() {
-                dropZone.classList.remove('bg-info', 'text-white');
+                dropZone.classList.remove('office-dropzone-active');
             }
 
             // معالجة إفلات الملفات
@@ -393,7 +374,7 @@
             function handleFiles(files) {
                 // نحد من عدد الملفات إلى 10
                 if (files.length > 10) {
-                    alert('الحد الأقصى لعدد الملفات هو 10');
+                    alert({{ _('الحد الأقصى لعدد الملفات هو 10')|tojson }});
                     return;
                 }
 
@@ -405,7 +386,7 @@
                     fileItem.className = 'd-flex justify-content-between align-items-center mb-2';
                     fileItem.innerHTML = `
                         <span>${file.name}</span>
-                        <span class="badge bg-primary">${formatFileSize(file.size)}</span>
+                        <span class="badge office-status-info">${formatFileSize(file.size)}</span>
                     `;
                     fileList.appendChild(fileItem);
                 }
@@ -434,7 +415,7 @@
             if (checkbox.checked) {
                 if (!priceInput.value || parseFloat(priceInput.value) <= 0) {
                     valid = false;
-                    errorMessage = `يرجى إدخال سعر صالح للخدمة: ${checkbox.nextElementSibling.textContent.trim()}`;
+                    errorMessage = {{ _('يرجى إدخال سعر صالح للخدمة:')|tojson }} + ' ' + checkbox.nextElementSibling.textContent.trim();
                 }
             }
         });

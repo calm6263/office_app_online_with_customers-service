@@ -1,0 +1,150 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: app, namespace: glagol}
+data:
+  OFFICE_REDIS_URL: redis://redis:6379/0
+  OFFICE_PUBLIC_URL: http://127.0.0.1:8078
+  OFFICE_SECURE_COOKIES: "0"        # 1 behind HTTPS
+  OFFICE_STAFF_2FA_REQUIRED: "1"
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: glagol}
+spec:
+  selector: {app: web}
+  ports: [{port: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: glagol}
+spec:
+  replicas: 2
+  strategy: {rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web, data-access: "yes"}}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext: {runAsUser: 10001, runAsNonRoot: true, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: web
+          image: glagol-office:local
+          imagePullPolicy: Never
+          ports: [{containerPort: 8000}]
+          envFrom: [{secretRef: {name: glagol}}, {configMapRef: {name: app}}]
+          env: [{name: OFFICE_DATABASE_URI, value: "postgresql+psycopg://glagol_app:$(OFFICE_DB_APP_PASSWORD)@db/glagol"}]
+          startupProbe: {httpGet: {path: /healthz, port: 8000}, periodSeconds: 3, failureThreshold: 40}
+          readinessProbe: {httpGet: {path: /healthz, port: 8000}, periodSeconds: 10, timeoutSeconds: 5}
+          livenessProbe: {tcpSocket: {port: 8000}, periodSeconds: 20, failureThreshold: 3}   # a database outage must not restart the pods
+          lifecycle: {preStop: {exec: {command: [sleep, "8"]}}}           # leave the service first, then stop
+          resources: {requests: {cpu: 100m, memory: 200Mi}, limits: {memory: 512Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: uploads, mountPath: /data/uploads}, {name: tmp, mountPath: /tmp}]
+      volumes: [{name: uploads, persistentVolumeClaim: {claimName: uploads}}, {name: tmp, emptyDir: {}}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: worker, namespace: glagol}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}         # never two senders at once
+  selector: {matchLabels: {app: worker}}
+  template:
+    metadata: {labels: {app: worker, data-access: "yes"}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 10001, runAsNonRoot: true, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: worker
+          image: glagol-office:local
+          imagePullPolicy: Never
+          command: [flask, send-notifications, --loop]
+          envFrom: [{secretRef: {name: glagol}}, {configMapRef: {name: app}}]
+          env:
+            - {name: OFFICE_DATABASE_URI, value: "postgresql+psycopg://glagol_app:$(OFFICE_DB_APP_PASSWORD)@db/glagol"}
+            - {name: PROMETHEUS_MULTIPROC_DIR, value: ""}
+          livenessProbe:             # alive only while the loop keeps finishing rounds
+            exec: {command: [python, -c, "import os, sys, time; f = '/tmp/worker-alive'; sys.exit(0 if os.path.exists(f) and time.time() - os.path.getmtime(f) < 180 else 1)"]}
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+          resources: {requests: {cpu: 20m, memory: 100Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: uploads, mountPath: /data/uploads}, {name: tmp, mountPath: /tmp}]
+      volumes: [{name: uploads, persistentVolumeClaim: {claimName: uploads}}, {name: tmp, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: nginx, namespace: glagol}
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local       # keeps the visitor's address for the request limits
+  selector: {app: nginx}
+  ports: [{port: 80, targetPort: 8080, nodePort: 30080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: nginx, namespace: glagol}
+spec:
+  selector: {matchLabels: {app: nginx}}
+  template:
+    metadata: {labels: {app: nginx}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsUser: 101, runAsGroup: 101, runAsNonRoot: true, fsGroup: 101, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: nginx
+          image: nginx:1.30.8-alpine
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8080}]
+          readinessProbe: {tcpSocket: {port: 8080}}
+          lifecycle: {preStop: {exec: {command: [sleep, "8"]}}}
+          resources: {requests: {cpu: 20m, memory: 16Mi}, limits: {memory: 128Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: conf, mountPath: /etc/nginx/conf.d}, {name: tmp, mountPath: /var/cache/nginx}, {name: run, mountPath: /run}]
+      volumes: [{name: conf, configMap: {name: nginx}}, {name: tmp, emptyDir: {}}, {name: run, emptyDir: {}}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: web-from-nginx-only, namespace: glagol}
+spec:
+  podSelector: {matchLabels: {app: web}}
+  policyTypes: [Ingress]
+  ingress: [{from: [{podSelector: {matchLabels: {app: nginx}}}], ports: [{port: 8000}]}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: backup, namespace: glagol}
+spec:
+  schedule: "30 1 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        metadata: {labels: {app: backup, data-access: "yes"}}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext: {runAsUser: 10001, runAsNonRoot: true, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: backup
+              image: postgres:15
+              imagePullPolicy: IfNotPresent
+              command: [sh, /scripts/backup.sh]
+              env:
+                - {name: HOME, value: /tmp}
+                - {name: PGHOST, value: db}
+                - {name: PGUSER, value: glagol_owner}
+                - {name: PGDATABASE, value: glagol}
+                - {name: PGPASSWORD, valueFrom: {secretKeyRef: {name: glagol, key: OFFICE_DB_OWNER_PASSWORD}}}
+                - {name: BACKUP_PASSPHRASE, valueFrom: {secretKeyRef: {name: glagol, key: BACKUP_PASSPHRASE, optional: true}}}
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts}
+                - {name: uploads, mountPath: /data/uploads, readOnly: true}
+                - {name: backups, mountPath: /backups}
+          volumes:
+            - {name: scripts, configMap: {name: scripts}}
+            - {name: uploads, persistentVolumeClaim: {claimName: uploads}}
+            - {name: backups, persistentVolumeClaim: {claimName: backups}}

@@ -1,38 +1,37 @@
 {% extends "base.html" %}
 
+{% block title %}{{ _('إنشاء حساب') }} · {{ _('غلاغول') }}{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6">
-        <div class="card shadow">
-            <div class="card-header bg-primary text-white text-center">
-                <h4><i class="bi bi-person-plus"></i> إنشاء حساب عميل جديد</h4>
+<div class="office-auth">
+    {% include "auth_intro.html" %}
+
+    <section class="auth-panel" aria-labelledby="auth-title">
+        <h1 id="auth-title">{{ _('إنشاء حساب عميل جديد') }}</h1>
+        <form method="post" action="{{ url_for('customer_register', service=request.args.get('service')) }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+            {% for field, label, type, autocomplete in [
+                ('name', 'الاسم الكامل', 'text', 'name'),
+                ('phone', 'رقم الهاتف', 'tel', 'tel'),
+                ('email', 'البريد الإلكتروني', 'email', 'email'),
+                ('password', 'كلمة المرور', 'password', 'new-password')
+            ] %}
+            <div class="auth-field">
+                <label for="{{ field }}">{{ _(label) }}</label>
+                <input class="form-control" type="{{ type }}" id="{{ field }}" name="{{ field }}"
+                       autocomplete="{{ autocomplete }}" required>
             </div>
-            <div class="card-body">
-                <form method="POST" action="{{ url_for('customer_register') }}">
-                    <div class="mb-3">
-                        <label for="name" class="form-label">الاسم الكامل</label>
-                        <input type="text" class="form-control" id="name" name="name" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="phone" class="form-label">رقم الهاتف</label>
-                        <input type="text" class="form-control" id="phone" name="phone" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="email" class="form-label">البريد الإلكتروني</label>
-                        <input type="email" class="form-control" id="email" name="email" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="password" class="form-label">كلمة المرور</label>
-                        <input type="password" class="form-control" id="password" name="password" required>
-                    </div>
-                    <div class="d-grid">
-                        <button type="submit" class="btn btn-success">
-                            <i class="bi bi-person-plus"></i> إنشاء حساب
-                        </button>
-                    </div>
-                </form>
+            {% endfor %}
+            <div class="form-check auth-consent">
+                <input class="form-check-input" type="checkbox" id="consent" name="consent" required>
+                <label class="form-check-label" for="consent">
+                    {{ _('أوافق على معالجة بياناتي الشخصية وفق') }} <a href="{{ url_for('privacy_policy') }}" target="_blank" rel="noopener">{{ _('سياسة الخصوصية') }}</a>
+                </label>
             </div>
+            <button class="auth-submit" type="submit">{{ _('إنشاء حساب') }}</button>
+        </form>
+        <div class="auth-options">
+            <a href="{{ url_for('login', service=request.args.get('service')) }}">{{ _('دخول') }}</a>
         </div>
-    </div>
+    </section>
 </div>
 {% endblock %}

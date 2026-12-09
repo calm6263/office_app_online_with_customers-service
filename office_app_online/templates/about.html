@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% block title %}{{ _('عن المكتب') }} · {{ _('غلاغول') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/services.css') }}">{% endblock %}
+{% block content %}
+{% call page_heading(_('عن المكتب'), _('مكتب ترجمة وتوثيق للأفراد والشركات.')) %}
+<a class="office-cta" href="{{ url_for('new_service_request') }}" data-order-open>{{ _('اطلب ترجمة') }}</a>
+{% endcall %}
+<div class="info-cards">
+    {% for icon, title, text in [
+        ('translate', 'أكثر من 80 لغة', 'مترجمون متخصصون في المستندات الرسمية والنصوص القانونية والتقنية والطبية.'),
+        ('person-badge', 'مدير شخصي', 'مدير واحد يتابع طلبك من التسعير حتى التسليم.'),
+        ('shield-lock', 'السرية', 'لا يطّلع على مستنداتك إلا من يعمل على طلبك، وتُحفظ في مخزن خاص.'),
+        ('patch-check', 'مراجعة وتدقيق', 'كل ترجمة يراجعها محرر ثانٍ قبل التصديق والتسليم.'),
+    ] %}
+    <article class="info-card">
+        <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+        <h2>{{ _(title) }}</h2>
+        <p>{{ _(text) }}</p>
+    </article>
+    {% endfor %}
+</div>
+<section class="services-guide catalog-guide" aria-labelledby="work-title">
+    <h2 id="work-title">{{ _('كيف نعمل') }}</h2>
+    <ol>
+        <li>{{ _('الترجمة') }}</li>
+        <li>{{ _('المراجعة والتحرير') }}</li>
+        <li>{{ _('التنسيق عند الحاجة') }}</li>
+        <li>{{ _('التصديق') }}</li>
+        <li>{{ _('التسليم') }}</li>
+    </ol>
+</section>
+{% endblock %}

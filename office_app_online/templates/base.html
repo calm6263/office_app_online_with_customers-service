@@ -1,138 +1,273 @@
+{% from "office_ui.html" import brand with context %}
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="{{ locale }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}">
 <head>
     <meta charset="UTF-8">
+    <meta name="theme-color" content="#0f2a30">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/office-icon.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مكتب خدمات ترجمة وتصديق</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        .notification-badge {
-            position: absolute;
-            top: -5px;
-            left: -5px; /* تعديل لليمن */
-            font-size: 0.7rem;
-        }
-        
-        .notification-dropdown {
-            left: 0 !important; /* محاذاة لليمين */
-            right: auto !important;
-        }
-        
-        /* تنسيق زر الإشعارات */
-        .notification-icon {
-            position: relative;
-            margin-left: 15px; /* مسافة بين الأيقونة والعناصر الأخرى */
-        }
-        
-        /* تذييل الصفحة */
-        .footer-content {
-            text-align: center;
-            padding: 15px 0;
-        }
-        
-        /* تحسين الشريط العلوي */
-        .navbar-nav {
-            align-items: center;
-        }
-    </style>
+    <meta name="csrf-token" content="{{ order_csrf_token() }}">
+    <title>{% block title %}{{ _('مكتب خدمات ترجمة وتصديق') }}{% endblock %}</title>
+    {% block head %}{% endblock %}
+    <link href="{{ url_for('static', filename='vendor/bootstrap/bootstrap' ~ ('.rtl' if locale == 'ar' else '') ~ '.min.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='vendor/manrope/manrope.css') }}">
+    {% assets "site_css" %}<link rel="stylesheet" href="{{ ASSET_URL }}">{% endassets %}
 </head>
 <body>
-    <!-- شريط التنقل المعدل -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" href="{{ url_for('main') }}">
-                <i class="bi bi-building"></i> مكتب خدمات ترجمة وتصديق
+    <header class="office-header">
+        <div class="office-topbar">
+            <div class="container office-topbar-inner">
+                <div class="office-topbar-contacts">
+                    {% if office_contact_phone %}
+                    <a href="tel:{{ office_contact_phone|replace(' ', '')|replace('(', '')|replace(')', '')|replace('-', '') }}"><i class="bi bi-telephone" aria-hidden="true"></i> <bdi>{{ office_contact_phone }}</bdi></a>
+                    {% endif %}
+                    {% if office_contact_email %}
+                    <a href="mailto:{{ office_contact_email }}"><i class="bi bi-envelope" aria-hidden="true"></i> <bdi>{{ office_contact_email }}</bdi></a>
+                    {% endif %}
+                    <span><i class="bi bi-clock" aria-hidden="true"></i> {{ _(office_hours) }}</span>
+                    <a href="{{ url_for('price_list') }}"><i class="bi bi-tags" aria-hidden="true"></i> {{ _('الأسعار') }}</a>
+                </div>
+                <div class="office-topbar-actions">
+                    {% if not session.get('user') %}
+                    <span class="office-messengers" aria-label="{{ _('اكتب لنا') }}">
+                        <a class="office-messenger" href="{{ url_for('new_service_request', channel='whatsapp') }}" data-order-open data-order-channel="whatsapp" aria-label="WhatsApp"><i class="bi bi-whatsapp" aria-hidden="true"></i></a>
+                        <a class="office-messenger" href="{{ url_for('new_service_request', channel='telegram') }}" data-order-open data-order-channel="telegram" aria-label="Telegram"><i class="bi bi-telegram" aria-hidden="true"></i></a>
+                        <a class="office-messenger" href="{{ url_for('new_service_request', channel='email') }}" data-order-open data-order-channel="email" aria-label="{{ _('البريد الإلكتروني') }}"><i class="bi bi-envelope-paper" aria-hidden="true"></i></a>
+                    </span>
+                    <details class="office-city-menu">
+                    <summary aria-label="{{ _('اختر المدينة') }} · {{ _(cities[active_city]) }}">
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i> {{ _(cities[active_city]) }}
+                    </summary>
+                    <ul class="office-city-list">
+                        {% for city_slug, label in cities.items() %}
+                        <li><a href="{{ url_for('city_details', slug=city_slug) }}"
+                               {% if city_slug == active_city %}aria-current="true"{% endif %}>{{ _(label) }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </details>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('set_language') }}" class="office-languages" aria-label="{{ _('اللغة') }}"><input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ language_return_url }}">
+                    {% for code, label in locales.items() %}
+                    <button name="language" value="{{ code }}" lang="{{ code }}" aria-label="{{ label }}"
+                            aria-pressed="{{ 'true' if locale == code else 'false' }}">{{ code|upper }}</button>
+                    {% endfor %}
+                </form>
+                </div>
+            </div>
+        </div>
+        <nav class="container office-navbar" aria-label="{{ _('التنقل الرئيسي') }}">
+            <a class="office-brand" href="{{ url_for('index') }}">
+                {{ brand() }}
             </a>
-            
-            <div class="d-flex align-items-center">
-                {% if 'user' in session %}
-                <!-- رابط طلبات العملاء لكل الموظفين -->
-                <a href="{{ url_for('employee_requests') }}" class="btn btn-outline-light me-2">
-                    <i class="bi bi-people"></i> طلبات العملاء
-                </a>
-                
-                <!-- إخفاء أيقونة المصاريف عن غير إبراهيم -->
-                {% if session['user'] == 'ابراهيم' %}
-                <a href="{{ url_for('review_transactions') }}" class="btn btn-outline-light me-2">
-                    <i class="bi bi-cash-coin"></i> المصاريف
+
+            <button class="office-menu-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#officeMenu"
+                    aria-controls="officeMenu" aria-expanded="false" aria-label="{{ _('القائمة') }}">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+
+            <div class="office-links collapse" id="officeMenu">
+                {% if not session.get('user') %}
+                {% call cache_block('header-menus') %}
+                {% for group, (label, slugs) in service_groups.items() %}
+                <div class="dropdown office-mega">
+                    <button class="office-mega-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                            data-bs-display="static" aria-expanded="false">{{ _(label) }}</button>
+                    <div class="dropdown-menu office-mega-menu office-mega-{{ group }}">
+                        <ul>
+                            {% for slug in slugs %}
+                            {% set price = service_prices.get(slug) %}
+                            <li><a class="dropdown-item" href="{{ url_for('service_details', slug=slug) }}">
+                                <span>{{ _(public_services[slug].name) }}</span>
+                                {% if price %}<small>{{ _('من') }} {{ '{:,}'.format(price[0]).replace(',', ' ') }} ₽</small>{% endif %}
+                            </a></li>
+                            {% endfor %}
+                        </ul>
+                        <a class="office-mega-all" href="{{ url_for('services_catalog') }}#{{ group }}">{{ _('كل الخدمات') }} <i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+                {% endfor %}
+                {% endcall %}
+                <div class="dropdown office-mega">
+                    <button class="office-mega-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                            data-bs-display="static" aria-expanded="false">{{ _('عن المكتب') }}</button>
+                    <div class="dropdown-menu office-mega-menu office-mega-about">
+                        <ul>
+                            {% for endpoint, label in [('about_page', 'عن المكتب'), ('business_page', 'للشركات'),
+                                ('payment_delivery', 'الدفع والتسليم'), ('price_list', 'الأسعار'),
+                                ('news_list', 'الأخبار والمقالات'), ('faq_page', 'أسئلة شائعة')] %}
+                            <li><a class="dropdown-item" href="{{ url_for(endpoint) }}"><span>{{ _(label) }}</span></a></li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+                <a href="{{ url_for('contacts') }}" {% if current_endpoint == 'contacts' %}aria-current="page"{% endif %}>
+                    {{ _('التواصل') }}
                 </a>
                 {% endif %}
-                
-                <span class="text-light me-3">مرحباً، {{ session['user'] }}</span>
-                <a href="{{ url_for('logout') }}" class="btn btn-outline-light me-3">
-                    <i class="bi bi-box-arrow-left"></i> خروج
+                {% if active_customer_id %}
+                <a href="{{ url_for('customer_dashboard') }}" {% if current_endpoint == 'customer_dashboard' %}aria-current="page"{% endif %}>
+                    {{ _('طلباتي') }}
                 </a>
-                
-                <!-- زر الإشعارات (في أقصى اليمين) -->
-                <div class="dropdown notification-icon">
-                    <a href="#" class="text-light position-relative" 
-                       id="notificationsDropdown" 
-                       data-bs-toggle="dropdown" aria-expanded="false">
-                        <i class="bi bi-bell fs-4"></i>
+                {% endif %}
+                {% if session.get('user') %}
+                <a href="{{ url_for('employee_requests') }}" {% if current_endpoint == 'employee_requests' %}aria-current="page"{% endif %}>
+                    {{ _('طلبات العملاء') }}
+                </a>
+                <a href="{{ url_for('staff.board') }}" {% if current_endpoint and current_endpoint.startswith('staff.') %}aria-current="page"{% endif %}>
+                    {{ _('لوحة الطلبات') }}{% if staff_unread %} <span class="badge rounded-pill office-badge-alert">{{ staff_unread }}</span>{% endif %}
+                </a>
+                {% if is_admin %}
+                <a href="{{ url_for('admin.overview') }}" {% if current_endpoint and current_endpoint.startswith('admin.') %}aria-current="page"{% endif %}>
+                    {{ _('لوحة المدير') }}
+                </a>
+                {% endif %}
+                {% if can_manage_banner %}
+                <a href="{{ url_for('manage_homepage_banner') }}" {% if current_endpoint == 'manage_homepage_banner' %}aria-current="page"{% endif %}>
+                    {{ _('بانر الصفحة الرئيسية') }}
+                </a>
+                {% endif %}
+                {% if is_admin %}
+                <a href="{{ url_for('review_transactions') }}">{{ _('المصاريف') }}</a>
+                {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="office-tools">
+                {% if session.get('user') %}
+                <div class="dropdown">
+                    <button type="button" class="office-notifications" id="notificationsDropdown"
+                            data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ _('الإشعارات') }}">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
                         {% if unread_count and unread_count > 0 %}
-                        <span class="position-absolute badge rounded-pill bg-danger notification-badge">
-                            {{ unread_count }}
-                        </span>
+                        <span class="badge rounded-pill bg-danger notification-badge">{{ unread_count }}</span>
                         {% endif %}
-                    </a>
-                    <!-- قائمة الإشعارات مع محاذاة لليمين -->
-                    <ul class="dropdown-menu dropdown-menu-end notification-dropdown" 
-                        aria-labelledby="notificationsDropdown">
-                        <li><h6 class="dropdown-header">الإشعارات الأخيرة</h6></li>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end office-notification-menu" aria-labelledby="notificationsDropdown">
+                        <li><h2 class="dropdown-header">{{ _('الإشعارات الأخيرة') }}</h2></li>
                         {% for notification in notifications %}
                         <li>
-                            <a class="dropdown-item {% if not notification.is_read %}fw-bold{% endif %}" 
-                               href="{{ notification.link or '#' }}">
-                                <div>{{ notification.message }}</div>
+                            <a class="dropdown-item {% if not notification.is_read %}fw-bold{% endif %}" href="{{ notification.link or '#' }}">
+                                <span class="d-block">{{ notification.message }}</span>
                                 <small class="text-muted">{{ notification.timestamp.strftime('%Y-%m-%d %H:%M') }}</small>
                             </a>
                         </li>
                         {% else %}
-                        <li><a class="dropdown-item text-muted" href="#">لا توجد إشعارات جديدة</a></li>
+                        <li><span class="dropdown-item-text text-muted">{{ _('لا توجد إشعارات جديدة') }}</span></li>
                         {% endfor %}
                         <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <a class="dropdown-item text-center text-primary" 
-                               href="{{ url_for('notifications') }}">
-                                <i class="bi bi-list"></i> عرض جميع الإشعارات
-                            </a>
-                        </li>
+                        <li><a class="dropdown-item" href="{{ url_for('notifications') }}">{{ _('عرض جميع الإشعارات') }}</a></li>
                     </ul>
                 </div>
+                <a class="office-notifications" href="{{ url_for('security.overview') }}" aria-label="{{ _('أمان الحساب') }}" title="{{ _('أمان الحساب') }}"
+                   {% if current_endpoint and current_endpoint.startswith('security.') %}aria-current="page"{% endif %}>
+                    <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                </a>
+                <form method="post" action="{{ url_for('logout') }}" class="d-inline">
+                    <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                    <button class="office-account" type="submit">{{ _('خروج') }}</button>
+                </form>
+                {% elif not active_customer_id %}
+                <a class="office-account" href="{{ url_for('login') }}" {% if current_endpoint == 'login' %}aria-current="page"{% endif %}>
+                    {{ _('دخول') }}
+                </a>
+                {% endif %}
+                {% if not session.get('user') %}
+                <div class="dropdown">
+                    <button class="office-search-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                            aria-expanded="false" aria-label="{{ _('البحث في الخدمات') }}"><i class="bi bi-search" aria-hidden="true"></i></button>
+                    <form class="dropdown-menu dropdown-menu-end office-search-menu" action="{{ url_for('search_services') }}" method="get" role="search">
+                        <input class="form-control" type="search" name="q" maxlength="80" aria-label="{{ _('البحث في الخدمات') }}" placeholder="{{ _('مثلًا: جواز سفر أو أبوستيل') }}">
+                    </form>
+                </div>
+                <a class="office-cta" href="{{ url_for('new_service_request') }}" data-order-open>{{ _('اطلب ترجمة') }}</a>
                 {% endif %}
             </div>
-        </div>
-    </nav>
+        </nav>
+    </header>
 
-    <!-- المحتوى الرئيسي -->
-    <div class="container my-4">
+    <main class="container office-main">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
                     <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        {{ _(message) }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ _('إغلاق') }}"></button>
                     </div>
                 {% endfor %}
             {% endif %}
         {% endwith %}
 
         {% block content %}{% endblock %}
-    </div>
+    </main>
 
-    <!-- التذييل المعدل -->
-    <footer class="bg-dark text-light py-3 mt-4">
-        <div class="container">
-            <div class="row">
-                <div class="col-12 footer-content">
-                    <p class="mb-1">© 2025 مكتب خدمات ترجمة وتصديق | الإصدار 2.0</p>
-                    <p class="mb-0">صمم بواسطة حسن أسعد 89150735670</p>
-                </div>
+    <footer class="office-footer">
+        <div class="container office-footer-grid">
+            <div class="office-footer-brand">
+                <a class="office-brand" href="{{ url_for('index') }}">
+                    {{ brand() }}
+                </a>
+                {% if office_contact_phone %}
+                <a href="tel:{{ office_contact_phone }}"><bdi>{{ office_contact_phone }}</bdi></a>
+                {% endif %}
+                {% if office_contact_email %}
+                <a href="mailto:{{ office_contact_email }}"><bdi>{{ office_contact_email }}</bdi></a>
+                {% endif %}
             </div>
+            <section>
+                <h2>{{ _('الخدمات') }}</h2>
+                <ul>
+                    {% for slug, label in footer_services.items() %}
+                    <li><a href="{{ url_for('service_details', slug=slug) }}">{{ _(label) }}</a></li>
+                    {% endfor %}
+                </ul>
+            </section>
+            <section>
+                <h2>{{ _('المدن') }}</h2>
+                <ul>
+                    {% for slug, label in cities.items() %}
+                    <li><a href="{{ url_for('city_details', slug=slug) }}">{{ _(label) }}</a></li>
+                    {% endfor %}
+                </ul>
+            </section>
+            <section>
+                <h2>{{ _('عن المكتب') }}</h2>
+                <ul>
+                    <li><a href="{{ url_for('about_page') }}">{{ _('عن المكتب') }}</a></li>
+                    <li><a href="{{ url_for('business_page') }}">{{ _('للشركات') }}</a></li>
+                    <li><a href="{{ url_for('news_list') }}">{{ _('الأخبار والمقالات') }}</a></li>
+                    <li><a href="{{ url_for('faq_page') }}">{{ _('أسئلة شائعة') }}</a></li>
+                </ul>
+            </section>
+            <section>
+                <h2>{{ _('للعملاء') }}</h2>
+                <ul>
+                    <li><a href="{{ url_for('new_service_request') }}">{{ _('ابدأ طلبك') }}</a></li>
+                    <li><a href="{{ url_for('price_list') }}">{{ _('الأسعار') }}</a></li>
+                    <li><a href="{{ url_for('payment_delivery') }}">{{ _('الدفع والتسليم') }}</a></li>
+                    <li><a href="{{ url_for('contacts') }}">{{ _('التواصل') }}</a></li>
+                    <li><a href="{{ url_for('privacy_policy') }}">{{ _('صفحة سياسة الخصوصية') }}</a></li>
+                    {% if active_customer_id %}
+                    <li><a href="{{ url_for('customer_dashboard') }}">{{ _('طلباتي') }}</a></li>
+                    {% endif %}
+                </ul>
+            </section>
         </div>
     </footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% if not session.get('user') %}{% include "order_modal.html" %}{% endif %}
+    <div class="cookie-banner" id="cookieBanner" role="region" aria-label="{{ _('ملفات تعريف الارتباط') }}" hidden>
+        <p>{{ _('نستخدم ملفات تعريف الارتباط الضرورية فقط لتسجيل الدخول وحفظ اللغة ونموذج الطلب، ولا نستخدم أدوات تحليل أو إعلانات.') }}
+           <a href="{{ url_for('privacy_policy') }}">{{ _('صفحة سياسة الخصوصية') }}</a></p>
+        <div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-cookie-choice="necessary">{{ _('الضرورية فقط') }}</button>
+            <button type="button" class="office-cta" data-cookie-choice="ok">{{ _('موافق') }}</button>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    {% assets "site_js" %}<script src="{{ ASSET_URL }}"></script>{% endassets %}
 </body>
 </html>

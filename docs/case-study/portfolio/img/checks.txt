@@ -1,0 +1,14 @@
+$ ci/run_checks.sh all
+== unit + integration tests (SQLite)
+Ran 214 tests in 147.272s
+OK
+== same suite on PostgreSQL
+Ran 214 tests in 254.812s
+OK
+== row-level security checks
+Ran 5 tests in 4.250s
+OK
+== bandit (SAST)
+== pip-audit (dependencies)
+No known vulnerabilities found
+== all requested checks passed

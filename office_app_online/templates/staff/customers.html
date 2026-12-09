@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ _('العملاء') }} · {{ _('غلاغول') }}{% endblock %}
+{% block content %}
+<div class="workspace-staff">
+    <header class="workspace-head"><div><h1><i class="bi bi-person-vcard" aria-hidden="true"></i> {{ _('العملاء') }}</h1>
+        <p>{{ _('عدد النتائج') }}: {{ page.total }}</p></div>
+        <a class="btn btn-outline-primary" href="{{ url_for('staff.board') }}"><i class="bi bi-kanban" aria-hidden="true"></i> {{ _('لوحة الطلبات') }}</a></header>
+    {% include "staff/crm_nav.html" %}
+    <form class="filter-row" method="post" action="{{ url_for('staff.customers', kind=kind or none, tag=tag or none) }}">
+        <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+        <input class="form-control form-control-sm" type="search" name="q" value="{{ q }}" maxlength="80" autocomplete="off"
+               placeholder="{{ _('الاسم أو الهاتف أو البريد') }}" aria-label="{{ _('الاسم أو الهاتف أو البريد') }}">
+        <button class="btn btn-sm btn-primary" type="submit">{{ _('بحث') }}</button>
+    </form>
+    <nav class="filter-row" aria-label="{{ _('تصفية') }}">
+        {% for key, label in kinds.items() %}
+        <a class="btn btn-sm {{ 'btn-primary' if key == kind else 'btn-outline-primary' }}" {% if key == kind %}aria-current="page"{% endif %}
+           href="{{ url_for('staff.customers', kind=key or none, tag=tag or none) }}">{{ _(label) }}</a>
+        {% endfor %}
+        {% if tag %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('staff.customers', kind=kind or none) }}"><bdi>{{ tag }}</bdi> ×</a>{% endif %}
+    </nav>
+    <div class="table-responsive panel"><table class="table table-sm align-middle">
+        <thead><tr><th>{{ _('العميل') }}</th><th>{{ _('الهاتف') }}</th><th>{{ _('الطلبات') }}</th><th>{{ _('آخر طلب') }}</th><th>{{ _('المتبقي') }}</th></tr></thead>
+        <tbody>
+        {% for c in page.items %}{% set t = totals.get(c.id) %}
+        <tr><td><a href="{{ url_for('staff.customer_card', customer_id=c.id) }}"><bdi>{{ c.name }}</bdi></a>
+                {% if c.phone.startswith('guest:') %}<span class="badge office-status-info">{{ _('ضيف') }}</span>{% endif %}
+                {% for name in tags.get(c.id, []) %}<a class="badge office-status-info" href="{{ url_for('staff.customers', tag=name) }}"><bdi>{{ name }}</bdi></a> {% endfor %}</td>
+            <td class="text-nowrap"><bdi dir="ltr">{{ phones.get(c.id, '')|ru_phone }}</bdi></td>
+            <td>{{ t.orders if t else 0 }}</td>
+            <td class="text-nowrap">{{ t.last.strftime('%d.%m.%Y') if t and t.last else '—' }}</td>
+            <td class="text-nowrap"><bdi dir="ltr">{{ '{:,.0f}'.format(t.remaining if t else 0)|replace(',', ' ') }} ₽</bdi></td></tr>
+        {% else %}<tr><td colspan="5">{{ _('لا توجد عناصر') }}</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+    {% if page.pages > 1 %}<nav class="pager">
+        {% if page.has_prev %}<a href="{{ url_for('staff.customers', page=page.prev_num, kind=kind or none, tag=tag or none) }}">‹</a>{% endif %}
+        <span>{{ page.page }} / {{ page.pages }}</span>
+        {% if page.has_next %}<a href="{{ url_for('staff.customers', page=page.next_num, kind=kind or none, tag=tag or none) }}">›</a>{% endif %}
+    </nav>{% endif %}
+</div>
+{% endblock %}

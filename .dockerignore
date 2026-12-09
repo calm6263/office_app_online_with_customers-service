@@ -1,0 +1,16 @@
+**
+!requirements.txt
+!office_app_online/
+!office_app_online/**
+!migrations/
+!migrations/**
+!scripts/__init__.py
+!scripts/demo_data.py
+!scripts/loadtest_data.py
+**/__pycache__
+**/*.pyc
+**/*.log
+**/*.db
+office_app_online/static/gen/
+office_app_online/static/.webassets-cache/
+office_app_online/database_backups/

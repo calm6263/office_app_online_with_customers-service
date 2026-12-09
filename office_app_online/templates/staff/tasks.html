@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ _('مهام اليوم') }} · {{ _('غلاغول') }}{% endblock %}
+{% macro list(title, orders, icon) %}
+<section class="panel">
+    <h2><i class="bi bi-{{ icon }}" aria-hidden="true"></i> {{ _(title) }} <span class="board-count">{{ orders|length }}</span></h2>
+    <ul class="task-list">
+        {% for o in orders %}<li><a href="{{ url_for('view_request', request_id=o.id) }}">#{{ o.id }} · {{ _(o.service_type) }}</a>
+            <small>{{ o.customer.name if o.customer else '' }}{% if o.assignment and o.assignment.due_on %} · {{ o.assignment.due_on.strftime('%d.%m') }}{% endif %}</small></li>
+        {% else %}<li class="text-muted">{{ _('لا شيء الآن') }}</li>{% endfor %}
+    </ul>
+</section>
+{% endmacro %}
+{% block content %}
+<div class="workspace-staff">
+    <header class="workspace-head"><div><h1>{{ _('مهام اليوم') }}</h1><p>{{ today.strftime('%d.%m.%Y') }}</p></div>
+        <a class="btn btn-outline-primary" href="{{ url_for('staff.board') }}"><i class="bi bi-kanban" aria-hidden="true"></i> {{ _('لوحة الطلبات') }}</a></header>
+    <div class="panel-grid">
+        {{ list('عروض أسعار يجب إرسالها', quotes, 'calculator') }}
+        {{ list('مواعيد تسليم اليوم والمتأخرة', due_today, 'alarm') }}
+        {{ list('جاهزة للتسليم', to_deliver, 'box-seam') }}
+        {{ list('الطلبات المكلّف بها', mine, 'person-check') }}
+        <section class="panel">
+            <h2><i class="bi bi-telephone" aria-hidden="true"></i> {{ _('متابعات اليوم والمتأخرة') }} <span class="board-count">{{ follow_ups|length }}</span></h2>
+            <ul class="task-list">
+                {% for f in follow_ups %}<li><a href="{{ url_for('staff.customer_card', customer_id=f.customer_id) if f.customer_id else url_for('staff.lead_card', lead_id=f.lead_id) }}"><bdi>{{ f.title }}</bdi></a>
+                    <small><bdi>{{ (f.customer or f.lead).name }}</bdi> · {{ f.due_on.strftime('%d.%m') }}</small></li>
+                {% else %}<li class="text-muted">{{ _('لا شيء الآن') }}</li>{% endfor %}
+            </ul>
+        </section>
+    </div>
+</div>
+{% endblock %}

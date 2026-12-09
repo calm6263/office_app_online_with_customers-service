@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+{% block title %}{{ _('الأسعار') }} · {{ _('غلاغول') }}{% endblock %}
+{% block head %}
+<meta name="description" content="{{ _('أسعار الترجمة والتوثيق والأبوستيل والتوصيل.') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/services.css') }}">
+{% endblock %}
+{% block content %}
+{% call page_heading(_('الأسعار'), _('الأسعار المعروضة تجريبية. السعر النهائي يحدده المدير بعد مراجعة المستندات.')) %}
+<a class="office-cta" href="{{ url_for('new_service_request') }}" data-order-open>{{ _('اطلب ترجمة') }}</a>
+{% endcall %}
+
+<nav class="office-filter-links services-jump price-jump" aria-label="{{ _('أقسام الأسعار') }}">
+    <a href="#translation-prices">{{ _('الترجمة') }}</a>
+    <a href="#notary-prices">{{ _('التوثيق') }}</a>
+    <a href="#legal-prices">{{ _('الأبوستيل والتصديق') }}</a>
+    <a href="#delivery-prices">{{ _('التوصيل') }}</a>
+</nav>
+
+{% call cache_block('price-tables') %}
+<section class="price-section" id="translation-prices" aria-labelledby="tp-title">
+    <h2 id="tp-title">{{ _('ترجمة المستندات والنصوص') }}</h2>
+    <p class="text-muted">{{ _('الصفحة المحاسبية') }}: {{ pricing.PAGE_CHARACTERS }} {{ _('حرفًا مع المسافات') }}</p>
+    <div class="table-responsive">
+    <table class="table price-table">
+        <thead><tr><th>{{ _('فئة اللغات') }}</th><th>{{ _('من الروسية') }}</th><th>{{ _('إلى الروسية') }}</th></tr></thead>
+        <tbody>
+        {% for tier, (label, from_ru, into_ru) in language_tiers.items() %}
+        <tr>
+            <td><strong>{{ _(label) }}</strong>
+                <div class="price-langs">{% for name in languages_by_tier[tier] %}{{ _(name) }}{% if not loop.last %}, {% endif %}{% endfor %}</div></td>
+            <td>{{ _('من') }} {{ '{:,}'.format(from_ru).replace(',', ' ') }} ₽ <small>{{ _('للمستند') if tier == 'I' else _('للصفحة') }}</small></td>
+            <td>{{ _('من') }} {{ '{:,}'.format(into_ru).replace(',', ' ') }} ₽ <small>{{ _('للمستند') if tier == 'I' else _('للصفحة') }}</small></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <h3 class="h6">{{ _('رسوم الاستعجال') }}</h3>
+    <ul class="price-list">{% for rate, rule in pricing.URGENCY_RULES %}<li><strong>{{ rate }}</strong> — {{ _(rule) }}</li>{% endfor %}</ul>
+</section>
+
+<section class="price-section" id="notary-prices" aria-labelledby="np-title">
+    <h2 id="np-title">{{ _('التوثيق لدى كاتب العدل') }}</h2>
+    <div class="table-responsive">
+    <table class="table price-table">
+        <thead><tr><th>{{ _('موعد الجاهزية') }}</th><th>{{ _('السعر للمستند') }}</th></tr></thead>
+        <tbody>
+        {% for code, fee in pricing.NOTARY_FEES.items() %}
+        <tr><td>{{ _(readiness_terms[code]) }}</td><td>{{ '{:,}'.format(fee).replace(',', ' ') }} ₽</td></tr>
+        {% endfor %}
+        {% for label, fee in pricing.EXTRA_FEES %}
+        <tr><td>{{ _(label) }}</td><td>{{ fee }} ₽</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="price-section" id="legal-prices" aria-labelledby="lp-title">
+    <h2 id="lp-title">{{ _('الأبوستيل والتصديق') }}</h2>
+    <div class="table-responsive">
+    <table class="table price-table">
+        <thead><tr><th>{{ _('الخدمة') }}</th><th>{{ _('السعر') }}</th><th>{{ _('المدة، أيام عمل') }}</th></tr></thead>
+        <tbody>
+        {% for slug, fee, days in pricing.LEGALISATION_FEES %}
+        <tr><td><a href="{{ url_for('service_details', slug=slug) }}">{{ _(public_services[slug].name) }}</a></td>
+            <td>{{ '{:,}'.format(fee).replace(',', ' ') }} ₽</td><td>{{ days }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <p class="text-muted">{{ _('الرسوم الحكومية تُدفع بشكل منفصل.') }}</p>
+</section>
+
+<section class="price-section" id="delivery-prices" aria-labelledby="dp-title">
+    <h2 id="dp-title">{{ _('التوصيل والخصومات') }}</h2>
+    <div class="table-responsive">
+    <table class="table price-table">
+        <tbody>
+        {% for code, tariff in pricing.DELIVERY_TARIFFS %}
+        <tr><td>{{ _(delivery_options[code]) }}</td><td>{{ _(tariff) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    <ul class="price-list">{% for line in pricing.DISCOUNTS %}<li>{{ _(line) }}</li>{% endfor %}</ul>
+</section>
+{% endcall %}
+{% endblock %}

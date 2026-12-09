@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ lf(article, 'title') }} · {{ _('غلاغول') }}{% endblock %}
+{% block head %}<meta name="description" content="{{ lf(article, 'body').split('\n\n')[0] }}">{% endblock %}
+{% block content %}
+<article class="news-article">
+    <a class="office-catalog-link" href="{{ url_for('news_list') }}">{{ _('الأخبار والمقالات') }}</a>
+    <time datetime="{{ article.published_on.isoformat() }}">{{ article.published_on.strftime('%d.%m.%Y') }}</time>
+    <h1>{{ lf(article, 'title') }}</h1>
+    {% for paragraph in lf(article, 'body').split('\n\n') %}<p>{{ paragraph }}</p>{% endfor %}
+    <a class="office-cta" href="{{ url_for('new_service_request') }}" data-order-open>{{ _('اطلب ترجمة') }}</a>
+</article>
+{% endblock %}

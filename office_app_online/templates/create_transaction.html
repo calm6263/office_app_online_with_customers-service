@@ -1,87 +1,121 @@
 {% extends "base.html" %}
+{% from "office_ui.html" import page_heading with context %}
+
+{% block title %}{{ _('إنشاء معاملة من طلب العميل') }} · {{ _('غلاغول') }}{% endblock %}
 
 {% block content %}
+{% call page_heading(_('إنشاء معاملة من طلب العميل')) %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('employee_requests') }}">{{ _('طلبات العملاء') }}</a>
+{% endcall %}
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card shadow">
-            <div class="card-header bg-primary text-white">
-                <h5 class="mb-0"><i class="bi bi-plus-circle"></i> إنشاء معاملة من طلب العميل</h5>
-            </div>
             <div class="card-body">
                 <form method="POST" action="{{ url_for('save_transaction_from_request', request_id=request.id) }}" enctype="multipart/form-data">
+                    {% if request.workflow %}
+                    <input type="hidden" name="order_csrf" value="{{ order_csrf_token() }}">
+                    {% endif %}
                     <!-- بيانات العميل (تعبئة تلقائية) -->
                     <div class="mb-3">
-                        <label for="client_name" class="form-label">اسم العميل</label>
+                        <label for="client_name" class="form-label">{{ _('اسم العميل') }}</label>
                         <input type="text" class="form-control" id="client_name" name="client_name" 
-                               value="{{ customer.name }}" required readonly>
+                               value="{{ request.workflow.contact_name if request.workflow else customer.name }}" required readonly>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="phone" class="form-label">هاتف العميل</label>
+                        <label for="phone" class="form-label">{{ _('هاتف العميل') }}</label>
                         <input type="text" class="form-control" id="phone" name="phone" 
-                               value="{{ customer.phone }}" required readonly>
+                               value="{{ request.workflow.contact_phone if request.workflow else customer.phone }}" required readonly>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="email" class="form-label">البريد الإلكتروني</label>
+                        <label for="email" class="form-label">{{ _('البريد الإلكتروني') }}</label>
                         <input type="email" class="form-control" id="email" name="email" 
-                               value="{{ customer.email }}">
+                               value="{{ request.workflow.contact_email if request.workflow else customer.email }}">
                     </div>
                     
                     <!-- بيانات الخدمة -->
                     <div class="mb-3">
-                        <label for="service_type" class="form-label">نوع الخدمة</label>
+                        <label for="service_type" class="form-label">{{ _('نوع الخدمة') }}</label>
                         <input type="text" class="form-control" id="service_type" 
-                               value="{{ request.service_type }}" readonly>
+                               value="{{ _(request.service_type) }}" readonly>
                         <input type="hidden" name="service_type" value="{{ request.service_type }}">
                     </div>
                     
+                    {% if request.location %}
+                    <p><strong>{{ _('مدينة الطلب') }}</strong> {{ _(cities.get(request.location.city, request.location.city)) }}</p>
+                    {% endif %}
+                    {% include "request_languages.html" %}
+
                     <!-- تفاصيل الطلب -->
                     <div class="mb-3">
-                        <label for="description" class="form-label">تفاصيل الطلب</label>
+                        <label for="description" class="form-label">{{ _('تفاصيل الطلب') }}</label>
                         <textarea class="form-control" id="description" name="description" readonly>{{ request.description }}</textarea>
                     </div>
                     
                     <!-- باقي حقول إنشاء المعاملة -->
                     <div class="mb-3">
-                        <label for="office_location" class="form-label">المكتب</label>
+                        <label for="office_location" class="form-label">{{ _('المكتب') }}</label>
                         <select class="form-select" id="office_location" name="office_location" required>
-                            <option value="المكتب الرئيسي">المكتب الرئيسي</option>
-                            <option value="مكتب الجامعة">مكتب الجامعة</option>
+                            <option value="المكتب الرئيسي">{{ _('المكتب الرئيسي') }}</option>
+                            <option value="مكتب الجامعة">{{ _('مكتب الجامعة') }}</option>
                         </select>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="quantity" class="form-label">العدد</label>
+                        <label for="quantity" class="form-label">{{ _('العدد') }}</label>
                         <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="1" required>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="total" class="form-label">السعر الإجمالي (روبل)</label>
-                        <input type="number" class="form-control" id="total" name="total" step="0.01" min="0" required>
+                        <label for="total" class="form-label">{{ _('السعر الإجمالي (روبل)') }}</label>
+                        {% set estimate = quote_estimate(request) %}
+                        <input type="number" class="form-control" id="total" name="total" step="0.01" min="0" required
+                               {% if estimate %}value="{{ estimate.total }}"{% endif %}>
+                        {% if estimate %}
+                        <div class="quote-estimate">
+                            <p>{{ _('حساب مقترح من قائمة الأسعار، يمكنك تعديله:') }}</p>
+                            <ul>{% for label, price, qty in estimate.lines %}<li>{{ label }}: {{ price }} ₽ × {{ qty }}</li>{% endfor %}
+                                {% if estimate.discount %}<li>{{ _('خصم') }}: −{{ estimate.discount }} ₽</li>{% endif %}</ul>
+                        </div>
+                        {% endif %}
                     </div>
                     
+                    {% if request.workflow %}
+                    <div class="mb-3">
+                        <label for="payment_timing" class="form-label">{{ _('توقيت الدفع') }}</label>
+                        <select class="form-select" id="payment_timing" name="payment_timing">
+                            <option value="after">{{ _('بعد إنجاز العمل وقبل التسليم') }}</option>
+                            <option value="before">{{ _('قبل بدء العمل') }}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="delivery_date" class="form-label">{{ _('تاريخ التسليم المتوقع:') }}</label>
+                        <input type="date" class="form-control" id="delivery_date" name="delivery_date">
+                    </div>
+                    {% endif %}
+
                     <!-- عرض الملفات المرفقة الأصلية -->
                     {% if files %}
                     <div class="mb-3">
-                        <label class="form-label">الملفات المرفقة بالطلب</label>
+                        <label class="form-label">{{ _('الملفات المرفقة بالطلب') }}</label>
                         <div class="border p-2">
                             {% for file in files %}
                             <div class="d-flex justify-content-between align-items-center mb-2">
                                 <div>
                                     {% if file.file_type == 'image' %}
-                                    <i class="bi bi-image text-primary"></i>
+                                    <i class="bi bi-image office-text-action"></i>
                                     {% elif file.file_type == 'pdf' %}
                                     <i class="bi bi-file-earmark-pdf text-danger"></i>
                                     {% elif file.file_type == 'word' %}
-                                    <i class="bi bi-file-earmark-word text-primary"></i>
+                                    <i class="bi bi-file-earmark-word office-text-action"></i>
                                     {% else %}
-                                    <i class="bi bi-file-earmark text-success"></i>
+                                    <i class="bi bi-file-earmark office-text-action"></i>
                                     {% endif %}
                                     {{ file.file_path.split('/')[-1] }}
                                 </div>
-                                <a href="{{ url_for('static', filename=file.file_path) }}" target="_blank" class="btn btn-sm btn-info">
-                                    <i class="bi bi-eye"></i> عرض
+                                <a href="{{ url_for('request_attachment', file_id=file.id) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> {{ _('عرض') }}
                                 </a>
                             </div>
                             {% endfor %}
@@ -92,14 +126,14 @@
                     
                     <!-- حقل رفع مستندات إضافية -->
                     <div class="mb-3">
-                        <label class="form-label">إضافة ملفات جديدة (اختياري)</label>
+                        <label class="form-label">{{ _('إضافة ملفات جديدة (اختياري)') }}</label>
                         <input type="file" class="form-control" id="document_files" name="document_files" multiple>
-                        <div class="form-text">يمكنك رفع عدة ملفات (PDF, صور, Word)</div>
+                        <div class="form-text">{{ _('يمكنك رفع عدة ملفات (PDF, صور, Word)') }}</div>
                     </div>
                     
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-success btn-lg">
-                            <i class="bi bi-save"></i> حفظ المعاملة
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-save"></i> {{ _('إرسال عرض السعر') if request.workflow else _('حفظ المعاملة') }}
                         </button>
                     </div>
                 </form>

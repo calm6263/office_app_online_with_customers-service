@@ -1,0 +1,33 @@
+{% extends "admin/base.html" %}
+{% block admin_title %}{{ _('الطلبات') }}{% endblock %}
+{% block admin_content %}
+<header class="workspace-head"><div><h1>{{ _('الطلبات') }}</h1><p>{{ _('كل الطلبات مع مسار كل طلب') }}</p></div></header>
+<form class="filter-row" method="get">
+    <input class="form-control form-control-sm" name="q" value="{{ q }}" inputmode="numeric" placeholder="{{ _('رقم الطلب') }}" aria-label="{{ _('رقم الطلب') }}">
+    <select class="form-select form-select-sm" name="status" aria-label="{{ _('الحالة') }}">
+        <option value="">{{ _('كل الحالات') }}</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ _(s) }}</option>{% endfor %}
+    </select>
+    <select class="form-select form-select-sm" name="service" aria-label="{{ _('الخدمة') }}">
+        <option value="">{{ _('كل الخدمات') }}</option>
+        {% for slug, svc in public_services.items() %}<option value="{{ svc.name }}" {% if svc.name == service %}selected{% endif %}>{{ _(svc.name) }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-primary" type="submit">{{ _('تصفية') }}</button>
+</form>
+<div class="table-responsive panel"><table class="table table-sm align-middle">
+    <thead><tr><th>#</th><th>{{ _('التاريخ') }}</th><th>{{ _('الخدمة') }}</th><th>{{ _('العميل') }}</th><th>{{ _('المدينة') }}</th><th>{{ _('الحالة') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for o in page.items %}
+    <tr><td>{{ o.id }}</td><td>{{ o.request_date.strftime('%d.%m.%Y') }}</td><td>{{ _(o.service_type) }}</td>
+        <td>{{ o.customer.name if o.customer else '—' }}</td><td>{{ _(cities.get(o.location.city, '')) if o.location else '' }}</td>
+        <td><span class="badge office-status-info">{{ _(o.status) }}</span></td>
+        <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.order_trace', order_id=o.id) }}">{{ _('المسار') }}</a></td></tr>
+    {% else %}<tr><td colspan="7">{{ _('لا توجد طلبات') }}</td></tr>{% endfor %}
+    </tbody>
+</table></div>
+{% if page.pages > 1 %}<nav class="pager">
+    {% if page.has_prev %}<a href="{{ url_for('admin.orders', page=page.prev_num, status=status, service=service, q=q) }}">‹</a>{% endif %}
+    <span>{{ page.page }} / {{ page.pages }}</span>
+    {% if page.has_next %}<a href="{{ url_for('admin.orders', page=page.next_num, status=status, service=service, q=q) }}">›</a>{% endif %}
+</nav>{% endif %}
+{% endblock %}

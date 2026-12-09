@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Glagol",
+    "slug": "translation-office-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": [
+      "android",
+      "web"
+    ],
+    "android": {
+      "package": "com.translationoffice.portal",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/office-icon-foreground.png",
+        "backgroundColor": "#0f2a30"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "icon": "./assets/office-icon.png",
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-sharing",
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Камера нужна, чтобы сфотографировать документ для перевода.",
+          "photosPermission": "Доступ к фото нужен, чтобы приложить снимок документа к заказу.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/office-icon.png"
+    }
+  }
+}
